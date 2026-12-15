@@ -10,42 +10,51 @@
 <meta name="theme-color" content="#1c1816">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
 <title>Атака Титанов</title>
-<style>
-  html, body { margin: 0; height: 100%; background: #1c1816; color: #ebe1cd;
-    font-family: -apple-system, system-ui, sans-serif; overflow: hidden;
-    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-  #app { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    box-sizing: border-box; text-align: center; }
-  h1 { margin: 0 0 8px; font-size: 32px; letter-spacing: 1px; }
-  p { margin: 4px 0; opacity: .75; }
-  button { margin-top: 20px; padding: 12px 28px; font-size: 18px; border: 0; border-radius: 10px;
-    background: #b22222; color: #fff; }
-  #rotate { display: none; position: fixed; inset: 0; background: #1c1816; z-index: 10;
-    align-items: center; justify-content: center; font-size: 22px; text-align: center; padding: 20px; }
-  @media (orientation: portrait) { #rotate { display: flex; } }
-</style>
 </head>
 <body>
 <div id="rotate">Поверни телефон горизонтально ↻</div>
-<div id="app">
+
+<!-- Главное меню -->
+<section id="menu" class="screen active">
   <h1>Атака Титанов</h1>
-  <p>Аукцион и битвы</p>
-  <p id="mode"></p>
-  <button id="tap">Проверка кнопки</button>
-  <p id="ver" style="margin-top:18px;font-size:12px">версия 0.1 — каркас</p>
+  <p class="sub">Аукцион и битвы</p>
+  <div class="menu-buttons">
+    <button data-go="gallery">Галерея карт</button>
+    <button disabled>Аукцион — скоро</button>
+    <button disabled>Битва — скоро</button>
+  </div>
+  <p class="ver">версия 0.2 — карточки</p>
+</section>
+
+<!-- Галерея -->
+<section id="gallery" class="screen">
+  <div class="bar">
+    <button class="back" data-go="menu">‹</button>
+    <div class="filters" id="fType"></div>
+    <div class="filters" id="fRar"></div>
+    <span id="count"></span>
+  </div>
+  <div id="grid"></div>
+</section>
+
+<!-- Подробная карточка -->
+<div id="detail" class="overlay">
+  <div class="card-big">
+    <img id="dImg" alt="">
+    <div class="info">
+      <div class="dHead"><span id="dRar" class="rar"></span><h2 id="dName"></h2></div>
+      <div id="dType" class="dType"></div>
+      <div class="stats" id="dStats"></div>
+      <div id="dBonus"></div>
+      <div id="dAbil"></div>
+    </div>
+    <button class="close" id="dClose">✕</button>
+  </div>
 </div>
-<script>
-  const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-  document.getElementById('mode').textContent = standalone
-    ? 'Запущено как приложение ✓'
-    : 'Открыто в браузере — добавь на экран «Домой»';
-  let n = 0;
-  document.getElementById('tap').onclick = () => {
-    document.getElementById('tap').textContent = 'Нажато: ' + (++n);
-  };
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-</script>
+
+<script src="cards.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

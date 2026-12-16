@@ -47,10 +47,14 @@ function openCard(id) {
   const box = document.getElementById('fcBox');
   const s = Math.min(innerHeight * 0.92 / 400, 1.4);          // масштаб под высоту экрана
   box.style.width = 240 * s + 'px'; box.style.height = 400 * s + 'px';
-  box.innerHTML = fullCard(c);
-  box.firstElementChild.style.setProperty('--s', s);
-  attachTips(box, c);
-  document.getElementById('detail').classList.add('show');
+  // сначала распаковываем портрет, потом показываем карточку — чтобы не было пустой рамки
+  const im = new Image(); im.src = c.img;
+  (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => {
+    box.innerHTML = fullCard(c);
+    box.firstElementChild.style.setProperty('--s', s);
+    attachTips(box, c);
+    document.getElementById('detail').classList.add('show');
+  });
 }
 document.getElementById('detail').onclick = e => {
   if (e.target.id === 'detail') e.currentTarget.classList.remove('show');

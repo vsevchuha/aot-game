@@ -11,8 +11,8 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preload" href="parchment.webp" as="image">
-<link rel="stylesheet" href="style.css?v=0.3.12">
-<link rel="stylesheet" href="card.css?v=0.3.12">
+<link rel="stylesheet" href="style.css?v=0.4">
+<link rel="stylesheet" href="card.css?v=0.4">
 <title>Атака Титанов</title>
 </head>
 <body>
@@ -27,7 +27,7 @@
     <button disabled>Аукцион — скоро</button>
     <button disabled>Битва — скоро</button>
   </div>
-  <p class="ver">версия 0.3.12 — новые карточки</p>
+  <p class="ver">версия 0.4 — иконки</p>
 </section>
 
 <!-- Галерея -->
@@ -49,8 +49,9 @@
   window.onerror = (m, src, line) => { const e = document.getElementById('err'); e.style.display = 'block';
     e.textContent += 'Ошибка: ' + m + ' (' + (src || '').split('/').pop() + ':' + line + ')\n'; };
 </script>
-<script src="cards.js?v=0.3.12"></script>
-<script src="card.js?v=0.3.12"></script>
-<script src="app.js?v=0.3.12"></script>
+<script src="cards.js?v=0.4"></script>
+<script src="icons.js?v=0.4"></script>
+<script src="card.js?v=0.4"></script>
+<script src="app.js?v=0.4"></script>
 </body>
 </html>

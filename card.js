@@ -4,7 +4,14 @@
 //   { hp, mod:{str,dodge,spd}, gas, spears, used:[имена], blocked:[имена] }
 
 // Временные значки-заглушки (потом заменим на картинки из Gemini)
-const ICON = { hp: '❤', str: '⚔', dodge: '💨', spd: '👟', врач: '✚', стратег: '📜', кровь: '💧', копьё: '🗡' };
+const NORM = s => s.toLowerCase().replace(/ё/g, 'е').trim();
+// картинка иконки по названию; если нет — первая буква
+function ico(name) {
+  const n = NORM(name), src = ICONS[n] || ICONS[n.split(' ')[0]];
+  return src ? `<img src="${src}" alt="">` : name[0].toUpperCase();
+}
+const ICON = { hp: ico('здоровье'), str: ico('сила'), dodge: ico('юркость'), spd: ico('скорость'),
+  врач: ico('врач'), стратег: ico('стратег'), кровь: ico('королевская кровь'), копьё: ico('громовое копье'), газ: ico('газ') };
 
 // сколько версий у каждого персонажа — версию показываем, только если их больше одной
 const BASE = n => n.replace(/\s*\(.*\)\s*$/, '');
@@ -65,7 +72,7 @@ function fullCard(c, st) {
   let gas = '';
   if (c.type === 'боец') {
     const g = st.gas === undefined ? 5 : st.gas;
-    gas = `<div class="gas">${[0,1,2,3,4].map(i => `<b class="${i >= 5 - g ? '' : 'off'}"></b>`).join('')}</div>`;
+    gas = `<div class="gas">${[0,1,2,3,4].map(i => `<b class="${i >= 5 - g ? '' : 'off'}">${ICON.газ}</b>`).join('')}</div>`;
   }
 
   // бонусы
@@ -83,7 +90,7 @@ function fullCard(c, st) {
   const used = st.used || [], blocked = st.blocked || [];
   const ab = parseAbilities(c.abil).map((a, i) => {
     const state = used.includes(a.name) ? 'used' : blocked.includes(a.name) ? 'dim' : '';
-    return `<div class="bi k-${a.kind} ${state}" data-tip="a${i}">${a.name[0]}</div>`;
+    return `<div class="bi k-${a.kind} ${state}" data-tip="a${i}">${ico(a.name)}</div>`;
   });
 
   // эффекты редкости
@@ -137,7 +144,8 @@ function attachTips(root, c) {
     if (t[0] === 'b') { const b = bon[i]; head = b.name[0].toUpperCase() + b.name.slice(1) + (b.level ? ` (${b.level})` : ''); kind = 'Бонус'; text = BONUS_TEXT[b.name](b.level); }
     else { const a = ab[i]; head = a.name; kind = KIND_NAME[a.kind]; text = a.text; }
     text = text.charAt(0).toUpperCase() + text.slice(1);
-    tipEl.innerHTML = `<div class="th"><div class="bi ${el.className.replace('bi','')}" style="filter:none;opacity:1">${el.firstChild.textContent}</div>
+    const icon = el.querySelector('img') ? el.querySelector('img').outerHTML : el.textContent.trim()[0];
+    tipEl.innerHTML = `<div class="th"><div class="bi ${el.className.replace(/\b(bi|used|dim|half|empty)\b/g,'')}">${icon}</div>
       <div><b>${head}</b><div class="k">${kind}</div></div></div>${text}`;
     const r = el.getBoundingClientRect();
     tipEl.classList.add('show');

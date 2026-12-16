@@ -24,12 +24,12 @@ function parseAbilities(str) {
   return str.split(/;\s*/).map(a => {
     const m = a.match(/^(.+?)\s+[–-]\s+(.+)$/);
     const head = m ? m[1] : a, text = m ? m[2] : '';
-    const kind = /пассивно/.test(head) ? 'pass' : /раз за игру/.test(head) ? 'once' : 'cond';
+    const kind = /пассивно/.test(head) ? 'pass' : /раз за игру/.test(head) ? 'once' : /за действие/.test(head) ? 'act' : 'cond';
     const name = head.replace(/\s*\(.*?\)/g, '').trim();
     return { name, kind, text };
   });
 }
-const KIND_NAME = { once: 'Разовая (раз за игру)', pass: 'Пассивная', cond: 'С условием' };
+const KIND_NAME = { once: 'Разовая (раз за игру)', pass: 'Пассивная', cond: 'С условием', act: 'Обычная (за действие, без ограничений)' };
 
 // раскладка иконок: 1–3 в ряд, 4 = 2+2, 5 = 3+2, 6 = 3+3
 function rows(items) {

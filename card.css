@@ -1,0 +1,125 @@
+@font-face { font-family: Ruslan; src: url(fonts/ruslan-display-cyrillic-400-normal.woff2), url(fonts/ruslan-display-latin-400-normal.woff2); }
+@font-face { font-family: Corm; font-weight: 700; src: url(fonts/cormorant-cyrillic-700-normal.woff2), url(fonts/cormorant-latin-700-normal.woff2); }
+:root { --ink: #3a2214; --ink2: #6b2a18; --gold: #c9a25a; }
+/* ================= ПОЛНАЯ КАРТОЧКА ================= */
+/* Карточка рисуется в размере 240×400 и масштабируется через --s */
+.fc { --s: 1; --gl: #4a90c2;
+  position: relative; width: 240px; height: 400px; box-sizing: border-box;
+  transform: scale(var(--s)); transform-origin: top left;
+  background: #c9a77c url(parchment.webp) center/100% 100%; border: 3px solid #4a2a16; border-radius: 16px;
+  box-shadow: 0 0 0 1px var(--gold);
+  color: var(--ink); font-family: Corm, Georgia, serif; font-weight: 700;
+  display: flex; flex-direction: column; align-items: center; padding: 8px 12px 14px;
+  overflow: hidden; isolation: isolate; }
+.fc * { box-sizing: border-box; }
+
+/* --- редкость: свечение внутрь контура --- */
+.fc::after { content: ''; position: absolute; inset: 0; border-radius: 13px; pointer-events: none; z-index: 5;
+  box-shadow: inset 0 0 22px 6px var(--gl), inset 0 0 6px 2px var(--gl), inset 0 0 0 2px var(--gl2);
+  animation: pulse 2.8s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .72 } }
+.fc.r-О { --gl: rgba(60,140,235,.85); --gl2: rgba(140,200,255,.9); }
+.fc.r-Р { --gl: rgba(255,130,20,.9);  --gl2: rgba(255,200,110,.95); }
+.fc.r-Э { --gl: rgba(180,60,235,.9);  --gl2: rgba(230,160,255,.95); }
+.fc.r-Л { --gl: rgba(10,215,135,.9);  --gl2: rgba(150,255,210,.95); }
+
+.fc .fx { position: absolute; inset: 0; pointer-events: none; z-index: 7; overflow: hidden; border-radius: 13px; }
+.fc .fx i { position: absolute; border-radius: 50%; }
+/* редкая: искры поднимаются от низа и по бокам */
+.fc.r-Р .fx i { width: 3px; height: 3px; background: #fff1c4; box-shadow: 0 0 5px 2px #ff8a10;
+  animation: spark 2.4s linear infinite; }
+@keyframes spark { 0% { transform: translate(0,0) scale(1); opacity: 0 } 12% { opacity: 1 }
+  60% { transform: translate(3px,-40px) scale(.9) } 100% { transform: translate(-2px,-70px) scale(.3); opacity: 0 } }
+/* эпическая: светящиеся шарики дрейфуют вдоль рамки + узор */
+.fc.r-Э .fx i { width: 7px; height: 7px; background: radial-gradient(#fbe8ff, #b946e6 70%);
+  box-shadow: 0 0 8px 2px #c25cf0; animation: orb 4.5s ease-in-out infinite; }
+@keyframes orb { 0%,100% { transform: translate(0,0) scale(.8); opacity: .3 } 50% { transform: translate(7px,-12px) scale(1.15); opacity: 1 } }
+.fc.r-Э .fx::before { content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle, rgba(200,110,255,.55) 1.2px, transparent 1.8px) 0 0/12px 12px;
+  -webkit-mask: radial-gradient(ellipse at center, transparent 62%, #000 82%); mask: radial-gradient(ellipse at center, transparent 62%, #000 82%);
+  animation: drift 6s linear infinite; }
+@keyframes drift { to { background-position: 12px -12px } }
+/* легендарная: спираль внутри карты + бегущий блик по контуру */
+.fc.r-Л::before { content: ''; position: absolute; inset: -60%; z-index: 4; pointer-events: none;
+  background: conic-gradient(from 0deg, transparent 0 55%, rgba(140,255,210,1) 70%, transparent 85%);
+  animation: spin 3s linear infinite; }
+.fc.r-Л .ring { position: absolute; inset: 4px; border-radius: 12px; background: #c9a77c url(parchment.webp) -4px -4px/240px 400px; z-index: 4; pointer-events: none; overflow: hidden; }
+.fc.r-Л .ring::before { content: ''; position: absolute; inset: -40%;
+  background: repeating-conic-gradient(from 0deg, rgba(20,230,150,.0) 0deg, rgba(20,200,130,.30) 18deg, rgba(20,230,150,0) 36deg);
+  -webkit-mask: radial-gradient(circle, transparent 18%, #000 55%, transparent 75%); mask: radial-gradient(circle, transparent 18%, #000 55%, transparent 75%);
+  animation: spin 9s linear infinite; }
+.fc.r-Л .ring::after { content: ''; position: absolute; inset: -40%;
+  background: repeating-conic-gradient(from 10deg, rgba(160,255,220,0) 0deg, rgba(60,220,160,.22) 12deg, rgba(160,255,220,0) 24deg);
+  -webkit-mask: radial-gradient(circle, transparent 30%, #000 60%, transparent 72%); mask: radial-gradient(circle, transparent 30%, #000 60%, transparent 72%);
+  animation: spin 14s linear infinite reverse; }
+.fc.r-Л .fx i { width: 4px; height: 4px; background: #e8fff4; box-shadow: 0 0 6px 2px #19e08f; animation: twinkle 2.2s ease-in-out infinite; }
+@keyframes twinkle { 0%,100% { opacity: 0; transform: scale(.4) } 50% { opacity: 1; transform: scale(1.2) } }
+@keyframes spin { to { transform: rotate(360deg) } }
+.fc > :not(.fx):not(.ring) { position: relative; z-index: 6; }
+/* вне открытой карточки анимации выключены (галерея, поле боя) */
+.fc.still, .fc.still *, .fc.still::before, .fc.still::after, .fc.still .fx::before, .fc.still .ring::before, .fc.still .ring::after { animation: none !important; }
+.fc.still .fx i { display: none; }
+
+/* --- имя и версия --- */
+.fc .head { height: 46px; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
+.fc .nm { font-family: Ruslan, serif; font-weight: 400; font-size: 19px; line-height: 1.05; text-align: center; white-space: nowrap; color: var(--ink2);
+  text-shadow: 0 1px 0 rgba(255,235,200,.55); }
+.fc .vr { font-family: Ruslan, serif; font-size: 12px; margin-top: 3px; color: var(--ink); }
+.fc .num { font-family: Corm, serif; font-weight: 700; font-size: 1.15em; }
+
+
+/* --- портрет и газ --- */
+.fc .mid { display: flex; align-items: center; gap: 6px; margin-top: 2px; height: 178px; flex-shrink: 0; }
+.fc .por { height: 178px; aspect-ratio: 3/4; border: 2px solid #4a2a16; border-radius: 8px; overflow: hidden; background: #6b5440;
+  box-shadow: 0 0 0 1.5px var(--gold), 0 2px 6px rgba(60,30,10,.45); }
+.fc .por img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fc .gas { display: flex; flex-direction: column; gap: 6px; }
+.fc .gas b { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid #5a3a20; background: radial-gradient(circle at 35% 35%, #8ee07f, #2f9a3c); }
+.fc .gas b.off { background: #9a9086; opacity: .55; }
+
+/* --- характеристики --- */
+.fc .st { display: flex; justify-content: space-between; width: 100%; padding: 0 6px; margin-top: 7px; }
+.fc .st > div { width: 48px; text-align: center; }
+.fc .ic { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid #7a5230; margin: 0 auto; box-shadow: inset 0 0 0 1px rgba(201,162,90,.6);
+  display: flex; align-items: center; justify-content: center; font-size: 14px; line-height: 1; background: #f1e4c8; }
+.fc .st .v { font-weight: 700; font-size: 19px; color: var(--ink); margin-top: 2px; white-space: nowrap; }
+.fc .hp-g { color: #1f8a2c } .fc .hp-y { color: #f2c230; -webkit-text-stroke: .8px #5a3a14; paint-order: stroke fill; } .fc .hp-r { color: #c62020 }
+.fc .up { color: #1f8a2c; font-size: 13px } .fc .dn { color: #c62020; font-size: 13px }
+
+/* --- бонусы и способности --- */
+.fc .bot { display: flex; width: 100%; flex: 1; margin-top: 6px; border-top: 0; background: linear-gradient(90deg, transparent, rgba(107,42,24,.55), transparent) top/100% 1.5px no-repeat; padding-top: 4px; }
+.fc .half { flex: 1; display: flex; flex-direction: column; align-items: center; }
+.fc .half + .half { background: linear-gradient(transparent, rgba(107,42,24,.55), transparent) left/1.5px 100% no-repeat; }
+.fc .half h4 { margin: 0 0 4px; font-size: 11px; letter-spacing: .3px; font-weight: 700; color: var(--ink2); }
+.fc .rows { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding-bottom: 2px; }
+.fc .row { display: flex; justify-content: center; gap: 7px; }
+.fc .half { padding: 0 6px; }
+.fc .bi { position: relative; width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; border: 1.5px solid #5a3a20;
+  display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; background: #f1e4c8;
+  box-shadow: inset 0 0 0 1px rgba(255,240,210,.5), 0 1px 2px rgba(60,30,10,.4); color: var(--ink); font-family: -apple-system, sans-serif; }
+/* уровни врача / стратега */
+.fc .lv-высокий { background: #4fbf5a } .fc .lv-средний { background: #f2c94c } .fc .lv-низкий { background: #e0574f }
+/* виды способностей */
+.fc .k-once { background: #6fa8dc } .fc .k-pass { background: #f0a050 } .fc .k-cond { background: #4fc1b0 }
+/* состояние */
+.fc .bi.dim { filter: grayscale(.85); opacity: .45; }
+.fc .bi.used { filter: grayscale(1); opacity: .55; }
+.fc .bi.used::after { content: '✕'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: #d11; font-size: 28px; font-weight: 900; filter: none; }
+.fc .bi.half { background: linear-gradient(90deg, #e9dcc8 50%, #9a9a9a 50%); }
+.fc .bi.empty { filter: grayscale(1); opacity: .5; }
+.fc .dots { position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; }
+.fc .dots b { width: 6px; height: 6px; border-radius: 50%; background: #3fae4a; border: 1px solid #3a2214; }
+.fc .dots b.off { background: #8a8a8a; }
+.fc [data-tip] { cursor: pointer; }
+
+/* --- окошко описания способности --- */
+.tip { position: fixed; z-index: 80; width: 260px; background: #2a2420; color: #ebe1cd; border-radius: 12px;
+  padding: 10px 12px; box-shadow: 0 6px 24px rgba(0,0,0,.6); font-size: 13px; line-height: 1.35; display: none; }
+.tip.show { display: block; }
+.tip .th { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.tip .th .bi { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid #000; display: flex; align-items: center;
+  justify-content: center; font-weight: 800; color: #1a1410; background: #e9dcc8; flex-shrink: 0; }
+.tip .k { font-size: 11px; color: #a89c88; }
+.tip .k-once { background: #6fa8dc !important } .tip .k-pass { background: #f0a050 !important } .tip .k-cond { background: #4fc1b0 !important }
+.tip .lv-высокий { background: #4fbf5a !important } .tip .lv-средний { background: #f2c94c !important } .tip .lv-низкий { background: #e0574f !important }

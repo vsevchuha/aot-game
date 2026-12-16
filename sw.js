@@ -1,6 +1,6 @@
 // Кэш для работы без интернета. При каждом обновлении игры меняй номер версии.
-const VERSION = 'v0.2.1';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'cards.js', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const VERSION = 'v0.3';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'cards.js', 'card.js', 'card.css', 'parchment.webp', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)));

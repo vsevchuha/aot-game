@@ -1,0 +1,150 @@
+// ================= ПОЛНАЯ КАРТОЧКА =================
+// fullCard(card, state) возвращает HTML карточки.
+// state (необязательно, только в бою):
+//   { hp, mod:{str,dodge,spd}, gas, spears, used:[имена], blocked:[имена] }
+
+// Временные значки-заглушки (потом заменим на картинки из Gemini)
+const ICON = { hp: '❤', str: '⚔', dodge: '💨', spd: '👟', врач: '✚', стратег: '📜', кровь: '💧', копьё: '🗡' };
+
+// сколько версий у каждого персонажа — версию показываем, только если их больше одной
+const BASE = n => n.replace(/\s*\(.*\)\s*$/, '');
+const VERSIONS = {};
+CARDS.forEach(c => VERSIONS[BASE(c.name)] = (VERSIONS[BASE(c.name)] || 0) + 1);
+
+function parseBonuses(str) {
+  if (!str || str === '-') return [];
+  return str.split(/,\s*(?![^()]*\))/).map(b => {
+    const m = b.match(/^([^(]+?)\s*(?:\((.+)\))?$/);
+    return { name: m[1].trim(), level: m[2] };
+  }).filter(b => !b.name.startsWith('шифтер'));   // шифтера не показываем
+}
+
+function parseAbilities(str) {
+  if (!str || str === '-') return [];
+  return str.split(/;\s*/).map(a => {
+    const m = a.match(/^(.+?)\s+[–-]\s+(.+)$/);
+    const head = m ? m[1] : a, text = m ? m[2] : '';
+    const kind = /пассивно/.test(head) ? 'pass' : /раз за игру/.test(head) ? 'once' : 'cond';
+    const name = head.replace(/\s*\(.*?\)/g, '').trim();
+    return { name, kind, text };
+  });
+}
+const KIND_NAME = { once: 'Разовая (раз за игру)', pass: 'Пассивная', cond: 'С условием' };
+
+// раскладка иконок: 1–3 в ряд, 4 = 2+2, 5 = 3+2, 6 = 3+3
+function rows(items) {
+  const n = items.length, top = n <= 3 ? n : Math.ceil(n / 2);
+  const r = [items.slice(0, top)];
+  if (n > top) r.push(items.slice(top));
+  return `<div class="rows">${r.map(x => `<div class="row">${x.join('')}</div>`).join('')}</div>`;
+}
+
+function statHtml(icon, base, mod) {
+  let extra = '';
+  if (mod > 0) extra = `<span class="up">+${mod}</span>`;
+  if (mod < 0) extra = `<span class="dn">${mod}</span>`;
+  return `<div><div class="ic">${icon}</div><div class="v">${base}${extra}</div></div>`;
+}
+
+function fullCard(c, st) {
+  st = st || {};
+  const mod = st.mod || {};
+  const base = BASE(c.name), ver = c.name.match(/\((.+)\)\s*$/);
+  const showVer = ver && VERSIONS[base] > 1;
+  const title = showVer ? base : c.name;
+
+  // здоровье: зелёное > 66%, жёлтое 33–66%, красное < 33%
+  let hp = c.hp;
+  if (st.hp !== undefined) {
+    const p = st.hp / c.hp * 100;
+    const cls = p > 66 ? 'hp-g' : p >= 33 ? 'hp-y' : 'hp-r';
+    hp = `<span class="${cls}">${st.hp}</span>/${c.hp}`;
+  }
+
+  // газ (только бойцы), полные деления снизу
+  let gas = '';
+  if (c.type === 'боец') {
+    const g = st.gas === undefined ? 5 : st.gas;
+    gas = `<div class="gas">${[0,1,2,3,4].map(i => `<b class="${i >= 5 - g ? '' : 'off'}"></b>`).join('')}</div>`;
+  }
+
+  // бонусы
+  const bon = parseBonuses(c.bonus).map((b, i) => {
+    if (b.name === 'громовое копьё') {
+      const s = st.spears === undefined ? 2 : st.spears;
+      const cls = s === 0 ? 'empty' : s === 1 ? 'half' : '';
+      return `<div class="bi ${cls}" data-tip="b${i}">${ICON.копьё}<span class="dots"><b class="${s>=1?'':'off'}"></b><b class="${s>=2?'':'off'}"></b></span></div>`;
+    }
+    if (b.name === 'королевская кровь') return `<div class="bi" data-tip="b${i}">${ICON.кровь}</div>`;
+    return `<div class="bi lv-${b.level}" data-tip="b${i}">${ICON[b.name] || '?'}</div>`;
+  });
+
+  // способности
+  const used = st.used || [], blocked = st.blocked || [];
+  const ab = parseAbilities(c.abil).map((a, i) => {
+    const state = used.includes(a.name) ? 'used' : blocked.includes(a.name) ? 'dim' : '';
+    return `<div class="bi k-${a.kind} ${state}" data-tip="a${i}">${a.name[0]}</div>`;
+  });
+
+  // эффекты редкости (частицы)
+  const R = Math.random, n = { 'Р': 26, 'Э': 16, 'Л': 14 }[c.rar] || 0;
+  let fx = '';
+  for (let k = 0; k < n; k++) {
+    let x, y;
+    if (c.rar === 'Р') { const side = R(); x = side < .25 ? R()*8 : side < .5 ? 92 + R()*7 : R()*98; y = side < .5 ? 20 + R()*78 : 82 + R()*16; }
+    else if (c.rar === 'Э') { const e = R() < .5; x = e ? (R() < .5 ? R()*6 : 92 + R()*6) : R()*96; y = e ? R()*96 : (R() < .5 ? R()*4 : 94 + R()*4); }
+    else { x = 8 + R()*84; y = 6 + R()*88; }
+    fx += `<i style="left:${x}%;top:${y}%;animation-delay:${-R()*4.5}s"></i>`;
+  }
+
+  return `
+  <div class="fc r-${c.rar}" data-id="${c.id}">
+    ${c.rar === 'Л' ? '<div class="ring"></div>' : ''}
+    <div class="fx">${fx}</div>
+    <div class="head">
+      <div class="nm" style="font-size:${Math.min(19, Math.floor(212 / (title.length * 0.78)))}px">${title}</div>
+      ${showVer ? `<div class="vr">${ver[1].replace(/(\d+)/g, '<span class="num">$1</span>')}</div>` : ''}
+    </div>
+    <div class="mid">${gas ? '<div style="width:14px"></div>' : ''}<div class="por"><img src="${c.img}" alt=""></div>${gas}</div>
+    <div class="st">
+      ${statHtml(ICON.hp, hp, 0)}
+      ${statHtml(ICON.str, c.str, mod.str || 0)}
+      ${statHtml(ICON.dodge, c.dodge, mod.dodge || 0)}
+      ${statHtml(ICON.spd, c.spd, mod.spd || 0)}
+    </div>
+    <div class="bot">
+      <div class="half"><h4>БОНУСЫ</h4>${bon.length ? rows(bon) : '<div class="rows">—</div>'}</div>
+      <div class="half"><h4>СПОСОБНОСТИ</h4>${ab.length ? rows(ab) : '<div class="rows">—</div>'}</div>
+    </div>
+  </div>`;
+}
+
+// ---------- окошко с описанием по нажатию на иконку ----------
+const BONUS_TEXT = {
+  'врач': l => `Лечит одного человека на своей клетке: +${{низкий:1,средний:2,высокий:3}[l]} здоровья за действие. Себя и титанов не лечит. Уровень: ${l}.`,
+  'стратег': l => `Бросок d8: ${{низкий:'7+',средний:'5+',высокий:'3+'}[l]} — отменяет способность, направленную на него или задевающую его. От пассивных не защищает. Уровень: ${l}.`,
+  'громовое копьё': () => 'Дальность 2 клетки, урон 6, игнорирует броню, от него можно увернуться. Всего 2 копья, без пополнения.',
+  'королевская кровь': () => 'Активирует Координату у Прародителей без своей крови на той же клетке (кровь может быть своей или вражеской).'
+};
+let tipEl;
+function attachTips(root, c) {
+  if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'tip'; document.body.appendChild(tipEl);
+    document.addEventListener('click', e => { if (!e.target.closest('[data-tip]')) tipEl.classList.remove('show'); }, true); }
+  const bon = parseBonuses(c.bonus), ab = parseAbilities(c.abil);
+  root.querySelectorAll('[data-tip]').forEach(el => el.onclick = e => {
+    e.stopPropagation();
+    const t = el.dataset.tip, i = +t.slice(1);
+    let head, kind, text;
+    if (t[0] === 'b') { const b = bon[i]; head = b.name[0].toUpperCase() + b.name.slice(1); kind = 'Бонус'; text = BONUS_TEXT[b.name](b.level); }
+    else { const a = ab[i]; head = a.name; kind = KIND_NAME[a.kind]; text = a.text; }
+    text = text.charAt(0).toUpperCase() + text.slice(1);
+    tipEl.innerHTML = `<div class="th"><div class="bi ${el.className.replace('bi','')}" style="filter:none;opacity:1">${el.firstChild.textContent}</div>
+      <div><b>${head}</b><div class="k">${kind}</div></div></div>${text}`;
+    const r = el.getBoundingClientRect();
+    tipEl.classList.add('show');
+    const cr = root.getBoundingClientRect();                 // окошко — сбоку от карточки, не поверх неё
+    let x = cr.right + 10; if (x + 260 > innerWidth) x = cr.left - 270;
+    tipEl.style.left = Math.max(6, x) + 'px';
+    tipEl.style.top = Math.max(6, Math.min(innerHeight - tipEl.offsetHeight - 6, r.top - 20)) + 'px';
+  });
+}

@@ -33,7 +33,7 @@ function renderGrid() {
   document.getElementById('count').textContent = list.length + ' карт';
   const grid = document.getElementById('grid');
   grid.innerHTML = list.map(c => `
-    <div class="card" data-id="${c.id}">
+    <div class="card g-${c.rar}" data-id="${c.id}">
       <img src="${c.img}" loading="lazy" alt="">
       ${rarBadge(c.rar)}
       <div class="nm">${c.name}</div>
@@ -41,31 +41,17 @@ function renderGrid() {
   grid.querySelectorAll('.card').forEach(el => el.onclick = () => openCard(+el.dataset.id));
 }
 
-// ---------- подробная карточка ----------
-function abilitiesHtml(text) {
-  if (!text || text === '-') return '<p>нет</p>';
-  // способности разделены «;», название — до тире
-  return text.split(/;\s*/).map(a => {
-    const m = a.match(/^(.+?)\s+[–-]\s+(.+)$/);
-    return m ? `<p><b>${m[1]}</b> — ${m[2]}</p>` : `<p>${a}</p>`;
-  }).join('');
-}
-
+// ---------- полная карточка ----------
 function openCard(id) {
   const c = CARDS.find(x => x.id === id);
-  document.getElementById('dImg').src = c.img;
-  document.getElementById('dRar').outerHTML = `<span id="dRar" class="rar" style="background:var(--${c.rar})">${c.rar}</span>`;
-  document.getElementById('dName').textContent = c.name;
-  document.getElementById('dType').textContent = c.type[0].toUpperCase() + c.type.slice(1);
-  document.getElementById('dStats').innerHTML = [
-    ['Здоровье', c.hp], ['Сила', c.str], ['Юркость', c.dodge], ['Скорость', c.spd]
-  ].map(([n, v]) => `<div class="stat"><b>${v}</b><span>${n}</span></div>`).join('');
-  document.getElementById('dBonus').innerHTML =
-    `<h3>Бонусы</h3><p>${c.bonus && c.bonus !== '-' ? c.bonus : 'нет'}</p>`;
-  document.getElementById('dAbil').innerHTML = `<h3>Способности</h3>${abilitiesHtml(c.abil)}`;
+  const box = document.getElementById('fcBox');
+  const s = Math.min(innerHeight * 0.92 / 400, 1.4);          // масштаб под высоту экрана
+  box.style.width = 240 * s + 'px'; box.style.height = 400 * s + 'px';
+  box.innerHTML = fullCard(c);
+  box.firstElementChild.style.setProperty('--s', s);
+  attachTips(box, c);
   document.getElementById('detail').classList.add('show');
 }
-document.getElementById('dClose').onclick = () => document.getElementById('detail').classList.remove('show');
 document.getElementById('detail').onclick = e => {
   if (e.target.id === 'detail') e.currentTarget.classList.remove('show');
 };

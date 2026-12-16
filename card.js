@@ -135,7 +135,7 @@ function attachTips(root, c) {
     e.stopPropagation();
     const t = el.dataset.tip, i = +t.slice(1);
     let head, kind, text;
-    if (t[0] === 'b') { const b = bon[i]; head = b.name[0].toUpperCase() + b.name.slice(1); kind = 'Бонус'; text = BONUS_TEXT[b.name](b.level); }
+    if (t[0] === 'b') { const b = bon[i]; head = b.name[0].toUpperCase() + b.name.slice(1) + (b.level ? ` (${b.level})` : ''); kind = 'Бонус'; text = BONUS_TEXT[b.name](b.level); }
     else { const a = ab[i]; head = a.name; kind = KIND_NAME[a.kind]; text = a.text; }
     text = text.charAt(0).toUpperCase() + text.slice(1);
     tipEl.innerHTML = `<div class="th"><div class="bi ${el.className.replace('bi','')}" style="filter:none;opacity:1">${el.firstChild.textContent}</div>

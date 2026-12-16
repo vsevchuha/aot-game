@@ -1,6 +1,6 @@
 // Кэш для работы без интернета. При каждом обновлении игры меняй номер версии.
-const VERSION = 'v0.3.3';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'cards.js', 'card.js', 'card.css', 'parchment.webp', 'fonts/ruslan-display-cyrillic-400-normal.woff2', 'fonts/ruslan-display-latin-400-normal.woff2', 'fonts/cormorant-cyrillic-700-normal.woff2', 'fonts/cormorant-latin-700-normal.woff2', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const VERSION = 'v0.3.4';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'cards.js', 'card.js', 'card.css', 'parchment.webp', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   // все 127 портретов (≈2,3 МБ) сохраняются сразу — потом открываются мгновенно и без интернета

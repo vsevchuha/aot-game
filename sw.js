@@ -1,5 +1,5 @@
 // Кэш для работы без интернета. При каждом обновлении игры меняй номер версии.
-const VERSION = 'v0.3';
+const VERSION = 'v0.3.1';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'cards.js', 'card.js', 'card.css', 'parchment.webp', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -16,7 +16,7 @@ self.addEventListener('activate', e => {
 // Сначала сеть (чтобы обновления приходили сразу), без сети — из кэша.
 self.addEventListener('fetch', e => {
   e.respondWith(
-    fetch(e.request).then(r => {
+    fetch(e.request, { cache: 'no-cache' }).then(r => {
       const copy = r.clone();
       caches.open(VERSION).then(c => c.put(e.request, copy));
       return r;

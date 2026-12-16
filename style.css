@@ -68,3 +68,4 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
   box-shadow: inset 0 0 10px 2px var(--g), inset 0 0 0 2px var(--g); }
 .g-О { --g: rgba(60,140,235,.9) } .g-Р { --g: rgba(255,130,20,.9) } .g-Э { --g: rgba(180,60,235,.9) } .g-Л { --g: rgba(10,215,135,.9) }
 #fcBox { position: relative; }
+.card { cursor: pointer; }   /* iOS Safari надёжнее отдаёт нажатия элементам с cursor:pointer */

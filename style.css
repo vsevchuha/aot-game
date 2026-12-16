@@ -69,3 +69,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 .g-О { --g: rgba(60,140,235,.9) } .g-Р { --g: rgba(255,130,20,.9) } .g-Э { --g: rgba(180,60,235,.9) } .g-Л { --g: rgba(10,215,135,.9) }
 #fcBox { position: relative; }
 .card { cursor: pointer; }   /* iOS Safari надёжнее отдаёт нажатия элементам с cursor:pointer */
+
+/* iOS: после поворота экрана fixed-слои иногда не доходят до низа — растягиваем на всю высоту экрана */
+html { height: 100%; height: -webkit-fill-available; }
+.screen, .overlay, #rotate { bottom: auto; height: 100vh; height: 100lvh; min-height: -webkit-fill-available; }

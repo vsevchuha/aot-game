@@ -51,6 +51,8 @@ function openCard(id) {
   const im = new Image(); im.src = c.img;
   (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => {
     box.innerHTML = fullCard(c);
+    // вставляем уже распакованную картинку, а не новую копию — Safari не будет декодировать её заново
+    const slot = box.querySelector('.por img'); if (slot) slot.replaceWith(im);
     box.firstElementChild.style.setProperty('--s', s);
     attachTips(box, c);
     document.getElementById('detail').classList.add('show');

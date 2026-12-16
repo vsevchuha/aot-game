@@ -1,5 +1,5 @@
-@font-face { font-family: Ruslan; src: url(fonts/ruslan-display-cyrillic-400-normal.woff2), url(fonts/ruslan-display-latin-400-normal.woff2); }
-@font-face { font-family: Corm; font-weight: 700; src: url(fonts/cormorant-cyrillic-700-normal.woff2), url(fonts/cormorant-latin-700-normal.woff2); }
+@font-face { font-family: Ruslan; src: url(fonts/ruslan-display-cyrillic-400-normal.woff2), url(fonts/ruslan-display-latin-400-normal.woff2); font-display: swap; }
+@font-face { font-family: Corm; font-weight: 700; src: url(fonts/cormorant-cyrillic-700-normal.woff2), url(fonts/cormorant-latin-700-normal.woff2); font-display: swap; }
 :root { --ink: #3a2214; --ink2: #6b2a18; --gold: #c9a25a; }
 /* ================= ПОЛНАЯ КАРТОЧКА ================= */
 /* Карточка рисуется в размере 240×400 и масштабируется через --s */
@@ -42,16 +42,16 @@
 /* легендарная: спираль внутри карты + бегущий блик по контуру */
 .fc.r-Л::before { content: ''; position: absolute; inset: -60%; z-index: 4; pointer-events: none;
   background: conic-gradient(from 0deg, transparent 0 55%, rgba(140,255,210,1) 70%, transparent 85%);
-  animation: spin 3s linear infinite; }
+  animation: spin 3s linear infinite; will-change: transform; }
 .fc.r-Л .ring { position: absolute; inset: 4px; border-radius: 12px; background: #c9a77c url(parchment.webp) -4px -4px/240px 400px; z-index: 4; pointer-events: none; overflow: hidden; }
 .fc.r-Л .ring::before { content: ''; position: absolute; inset: -40%;
   background: repeating-conic-gradient(from 0deg, rgba(20,230,150,.0) 0deg, rgba(20,200,130,.30) 18deg, rgba(20,230,150,0) 36deg);
   -webkit-mask: radial-gradient(circle, transparent 18%, #000 55%, transparent 75%); mask: radial-gradient(circle, transparent 18%, #000 55%, transparent 75%);
-  animation: spin 9s linear infinite; }
+  animation: spin 9s linear infinite; will-change: transform; }
 .fc.r-Л .ring::after { content: ''; position: absolute; inset: -40%;
   background: repeating-conic-gradient(from 10deg, rgba(160,255,220,0) 0deg, rgba(60,220,160,.22) 12deg, rgba(160,255,220,0) 24deg);
   -webkit-mask: radial-gradient(circle, transparent 30%, #000 60%, transparent 72%); mask: radial-gradient(circle, transparent 30%, #000 60%, transparent 72%);
-  animation: spin 14s linear infinite reverse; }
+  animation: spin 14s linear infinite reverse; will-change: transform; }
 .fc.r-Л .fx i { width: 4px; height: 4px; background: #e8fff4; box-shadow: 0 0 6px 2px #19e08f; animation: twinkle 2.2s ease-in-out infinite; }
 @keyframes twinkle { 0%,100% { opacity: 0; transform: scale(.4) } 50% { opacity: 1; transform: scale(1.2) } }
 @keyframes spin { to { transform: rotate(360deg) } }

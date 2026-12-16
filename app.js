@@ -58,4 +58,7 @@ document.getElementById('detail').onclick = e => {
 
 renderGrid();
 
+// заранее прогреваем шрифты и пергамент, чтобы первая карточка открывалась сразу
+if (document.fonts) { document.fonts.load('19px Ruslan'); document.fonts.load('700 16px Corm'); }
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

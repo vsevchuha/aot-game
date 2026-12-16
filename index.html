@@ -11,8 +11,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preload" href="parchment.webp" as="image">
-<link rel="stylesheet" href="style.css?v=0.4.1">
-<link rel="stylesheet" href="card.css?v=0.4.1">
+<link rel="stylesheet" href="style.css?v=0.5">
+<link rel="stylesheet" href="auction.css?v=0.5">
+<link rel="stylesheet" href="card.css?v=0.5">
 <title>Атака Титанов</title>
 </head>
 <body>
@@ -24,13 +25,15 @@
   <p class="sub">Аукцион и битвы</p>
   <div class="menu-buttons">
     <button data-go="gallery">Галерея карт</button>
-    <button disabled>Аукцион — скоро</button>
+    <button id="btnAuction">Аукцион</button>
     <button disabled>Битва — скоро</button>
   </div>
-  <p class="ver">версия 0.4.1 — иконки</p>
+  <p class="ver">версия 0.5 — аукцион</p>
 </section>
 
 <!-- Галерея -->
+<section id="auction" class="screen"></section>
+
 <section id="gallery" class="screen">
   <div class="bar">
     <button class="back" data-go="menu">‹</button>
@@ -49,9 +52,10 @@
   window.onerror = (m, src, line) => { const e = document.getElementById('err'); e.style.display = 'block';
     e.textContent += 'Ошибка: ' + m + ' (' + (src || '').split('/').pop() + ':' + line + ')\n'; };
 </script>
-<script src="cards.js?v=0.4.1"></script>
-<script src="icons.js?v=0.4.1"></script>
-<script src="card.js?v=0.4.1"></script>
-<script src="app.js?v=0.4.1"></script>
+<script src="cards.js?v=0.5"></script>
+<script src="icons.js?v=0.5"></script>
+<script src="card.js?v=0.5"></script>
+<script src="auction.js?v=0.5"></script>
+<script src="app.js?v=0.5"></script>
 </body>
 </html>

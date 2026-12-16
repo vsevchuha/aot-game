@@ -1,0 +1,46 @@
+/* ================= АУКЦИОН ================= */
+#auction { padding: 0; }
+.au-wrap { position: absolute; inset: 0; display: flex; gap: 12px; align-items: stretch; box-sizing: border-box;
+  padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left)); }
+.au-pl { flex: 1; min-width: 0; background: #2a2420; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
+  box-sizing: border-box; transition: box-shadow .2s; }
+.au-pl.on { box-shadow: 0 0 0 2px #d9a520, 0 0 18px rgba(217,165,32,.25); }
+.au-pl h3 { margin: 0; font: 400 17px Ruslan, serif; color: #e9c98a; letter-spacing: .5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.au-money { font: 700 22px Corm, serif; }
+.au-money small { font: 12px -apple-system, sans-serif; color: var(--dim); margin-left: 4px; }
+.au-need { font-size: 12px; color: var(--dim); }
+.au-team { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.au-slot { position: relative; aspect-ratio: 3/4; border-radius: 6px; background: #1c1816; border: 1.5px dashed #4a3f36; overflow: hidden; }
+.au-slot[data-card] { border: 0; cursor: pointer; }
+.au-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.au-slot b { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font: 700 13px Corm, serif; color: #fff; background: rgba(0,0,0,.55); }
+.au-slot::after { content: ''; position: absolute; inset: 0; border-radius: 6px; pointer-events: none; box-shadow: inset 0 0 0 2px var(--g, transparent); }
+.au-log { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; font-size: 12px; color: var(--dim); gap: 2px; }
+.au-bid { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.au-cur { font-size: 13px; color: var(--dim); } .au-cur b { font: 700 24px Corm, serif; color: #fff; }
+.au-note { font-size: 12px; color: var(--dim); }
+#auRange { width: 100%; accent-color: #b22222; height: 28px; }
+.au-btns { display: flex; gap: 8px; justify-content: center; }
+.au-go, .au-pass { padding: 9px 16px; border-radius: 10px; font-size: 15px; font-weight: 600; }
+.au-go { background: #b22222; color: #fff; } .au-go:disabled { background: #4a3f36; color: var(--dim); }
+.au-pass { background: #4a3f36; color: var(--text); }
+.au-mid { display: flex; flex-direction: column; align-items: center; gap: 4px; flex-shrink: 0; }
+.au-info { font-size: 12px; color: var(--dim); background: #2a2420; padding: 3px 10px; border-radius: 8px; white-space: nowrap; }
+.au-card { position: relative; }
+.au-top { display: flex; align-items: center; gap: 6px; }
+.au-exit { background: #2a2420; color: var(--text); border-radius: 8px; padding: 0 9px; font-size: 18px; line-height: 22px; }
+.au-toast { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%) scale(.9); background: rgba(28,24,22,.95); border: 1.5px solid #d9a520;
+  border-radius: 14px; padding: 14px 22px; text-align: center; opacity: 0; pointer-events: none; transition: .25s; z-index: 30; max-width: 70vw; }
+.au-toast.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+.au-toast b { display: block; font: 700 20px Corm, serif; color: #fff; }
+.au-toast span { display: block; font-size: 12px; color: var(--dim); margin-top: 4px; }
+/* старт и итог */
+.au-setup, .au-res { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 12px 24px; box-sizing: border-box; text-align: center; }
+.au-setup h2, .au-res h2 { margin: 0; font: 400 26px Ruslan, serif; color: #e9c98a; }
+.au-setup p { margin: 0; color: var(--dim); max-width: 520px; font-size: 14px; }
+.au-names { display: flex; align-items: center; gap: 12px; }
+.au-names input { font: 400 17px Ruslan, serif; text-align: center; background: #2a2420; color: #e9c98a; border: 1.5px solid #4a3f36; border-radius: 10px; padding: 9px 12px; width: 190px; }
+.au-names span { color: var(--dim); }
+.au-res-row { display: flex; gap: 14px; width: 100%; max-width: 900px; }
+.au-team.big { gap: 6px; }
+.au-team.big .au-slot b { font-size: 15px; }

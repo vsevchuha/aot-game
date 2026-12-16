@@ -62,6 +62,8 @@ document.getElementById('detail').onclick = e => {
   if (e.target.id === 'detail') e.currentTarget.classList.remove('show');
 };
 
+document.getElementById('btnAuction').onclick = () => auOpen();
+
 renderGrid();
 
 // заранее прогреваем шрифты и пергамент, чтобы первая карточка открывалась сразу

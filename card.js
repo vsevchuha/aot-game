@@ -86,21 +86,20 @@ function fullCard(c, st) {
     return `<div class="bi k-${a.kind} ${state}" data-tip="a${i}">${a.name[0]}</div>`;
   });
 
-  // эффекты редкости (частицы)
-  const R = Math.random, n = { 'Р': 26, 'Э': 16, 'Л': 14 }[c.rar] || 0;
+  // эффекты редкости
+  const R = Math.random;
   let fx = '';
-  for (let k = 0; k < n; k++) {
-    let x, y;
-    if (c.rar === 'Р') { const side = R(); x = side < .25 ? R()*8 : side < .5 ? 92 + R()*7 : R()*98; y = side < .5 ? 20 + R()*78 : 82 + R()*16; }
-    else if (c.rar === 'Э') { const e = R() < .5; x = e ? (R() < .5 ? R()*6 : 92 + R()*6) : R()*96; y = e ? R()*96 : (R() < .5 ? R()*4 : 94 + R()*4); }
-    else { x = 8 + R()*84; y = 6 + R()*88; }
-    fx += `<i style="left:${x}%;top:${y}%;animation-delay:${-R()*4.5}s"></i>`;
-  }
+  if (c.rar === 'Р') for (let k = 0; k < 6; k++)
+    fx += `<i style="left:${10 + R()*80}%;top:${92 + R()*6}%;animation-delay:${-R()*3.2}s"></i>`;
+  const ORN = '<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 21v-8a4 4 0 0 1 4-4h8"/><circle cx="12.5" cy="12.5" r="1.8" fill="currentColor" stroke="none"/><path d="M3 15c3 0 5-2 5-5M15 3c0 3-2 5-5 5"/></svg>';
+  const extra = (c.rar === 'Э' || c.rar === 'Л')
+    ? ['tl','tr','bl','br'].map(p => `<div class="orn ${p}">${ORN}</div>`).join('') : '';
+  const gem = c.rar === 'Л' ? '<div class="gem"></div>' : '';
 
   return `
   <div class="fc r-${c.rar}" data-id="${c.id}">
     ${c.rar === 'Л' ? '<div class="ring"></div>' : ''}
-    <div class="fx">${fx}</div>
+    <div class="fx">${fx}</div>${extra}${gem}
     <div class="head">
       <div class="nm" style="font-size:${Math.min(19, Math.floor(212 / (title.length * 0.78)))}px">${title}</div>
       ${showVer ? `<div class="vr">${ver[1].replace(/(\d+)/g, '<span class="num">$1</span>')}</div>` : ''}

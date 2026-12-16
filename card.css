@@ -6,59 +6,78 @@
 .fc { --s: 1; --gl: #4a90c2;
   position: relative; width: 240px; height: 400px; box-sizing: border-box;
   transform: scale(var(--s)); transform-origin: top left;
-  background: #c9a77c url(parchment.webp) center/100% 100%; border: 3px solid #4a2a16; border-radius: 16px;
-  box-shadow: 0 0 0 1px var(--gold);
+  background: #c9a77c url(parchment.webp) center/100% 100%; border: 3px solid var(--fr, #4a2a16); border-radius: 16px;
+  box-shadow: 0 0 0 1.5px var(--fr2, var(--gold));
   color: var(--ink); font-family: Corm, Georgia, serif; font-weight: 700;
   display: flex; flex-direction: column; align-items: center; padding: 8px 12px 14px;
   overflow: hidden; isolation: isolate; }
 .fc * { box-sizing: border-box; }
 
-/* --- редкость: свечение внутрь контура --- */
-.fc::after { content: ''; position: absolute; inset: 0; border-radius: 13px; pointer-events: none; z-index: 5;
-  box-shadow: inset 0 0 22px 6px var(--gl), inset 0 0 6px 2px var(--gl), inset 0 0 0 2px var(--gl2);
-  animation: pulse 2.8s ease-in-out infinite; }
-@keyframes pulse { 50% { opacity: .72 } }
+/* --- редкость --- */
+/* материал рамки: О — тёмное дерево, Р — бронза, Э — серебро-аметист, Л — золото */
 .fc.r-О { --gl: rgba(60,140,235,.85); --gl2: rgba(140,200,255,.9); }
-.fc.r-Р { --gl: rgba(255,130,20,.9);  --gl2: rgba(255,200,110,.95); }
-.fc.r-Э { --gl: rgba(180,60,235,.9);  --gl2: rgba(230,160,255,.95); }
-.fc.r-Л { --gl: rgba(10,215,135,.9);  --gl2: rgba(150,255,210,.95); }
+.fc.r-Р { --gl: rgba(255,120,20,.85); --gl2: rgba(255,190,100,.9); --fr: #7a4a22; --fr2: #c8864a; }
+.fc.r-Э { --gl: rgba(175,70,235,.85); --gl2: rgba(225,170,255,.9); --fr: #7d7a96; --fr2: #d9d6ee; }
+.fc.r-Л { --gl: rgba(20,210,140,.85); --gl2: rgba(255,225,120,.95); --fr: #a8801f; --fr2: #ffe28a; }
+
+/* внутреннее свечение */
+.fc::after { content: ''; position: absolute; inset: 0; border-radius: 13px; pointer-events: none; z-index: 5;
+  box-shadow: inset 0 0 18px 4px var(--gl), inset 0 0 4px 1px var(--gl), inset 0 0 0 1.5px var(--gl2); }
+.fc.r-О::after { animation: pulse 3s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .7 } }
+/* Р: неровное «тление» раскалённого металла */
+.fc.r-Р::after { animation: ember 3.4s linear infinite; }
+@keyframes ember { 0%{opacity:.75} 12%{opacity:1} 20%{opacity:.8} 34%{opacity:.95} 47%{opacity:.7} 60%{opacity:1} 71%{opacity:.82} 85%{opacity:.97} 100%{opacity:.75} }
+.fc.r-Э::after { animation: pulse 3.2s ease-in-out infinite; }
 
 .fc .fx { position: absolute; inset: 0; pointer-events: none; z-index: 7; overflow: hidden; border-radius: 13px; }
 .fc .fx i { position: absolute; border-radius: 50%; }
-/* редкая: искры поднимаются от низа и по бокам */
-.fc.r-Р .fx i { width: 3px; height: 3px; background: #fff1c4; box-shadow: 0 0 5px 2px #ff8a10;
-  animation: spark 2.4s linear infinite; }
-@keyframes spark { 0% { transform: translate(0,0) scale(1); opacity: 0 } 12% { opacity: 1 }
-  60% { transform: translate(3px,-40px) scale(.9) } 100% { transform: translate(-2px,-70px) scale(.3); opacity: 0 } }
-/* эпическая: светящиеся шарики дрейфуют вдоль рамки + узор */
-.fc.r-Э .fx i { width: 7px; height: 7px; background: radial-gradient(#fbe8ff, #b946e6 70%);
-  box-shadow: 0 0 8px 2px #c25cf0; animation: orb 4.5s ease-in-out infinite; }
-@keyframes orb { 0%,100% { transform: translate(0,0) scale(.8); opacity: .3 } 50% { transform: translate(7px,-12px) scale(1.15); opacity: 1 } }
-.fc.r-Э .fx::before { content: ''; position: absolute; inset: 0;
-  background: radial-gradient(circle, rgba(200,110,255,.55) 1.2px, transparent 1.8px) 0 0/12px 12px;
-  -webkit-mask: radial-gradient(ellipse at center, transparent 62%, #000 82%); mask: radial-gradient(ellipse at center, transparent 62%, #000 82%);
-  animation: drift 6s linear infinite; }
-@keyframes drift { to { background-position: 12px -12px } }
-/* легендарная: спираль внутри карты + бегущий блик по контуру */
+/* Р: несколько искр от нижнего края */
+.fc.r-Р .fx i { width: 3px; height: 3px; background: #fff1c4; box-shadow: 0 0 5px 2px #ff8a10; animation: spark 3.2s linear infinite; }
+@keyframes spark { 0% { transform: translate(0,0); opacity: 0 } 10% { opacity: 1 } 100% { transform: translate(4px,-80px) scale(.3); opacity: 0 } }
+
+/* Э и Л: узоры в углах */
+.fc .orn { position: absolute; width: 30px; height: 30px; z-index: 7; pointer-events: none; color: var(--orn);
+  animation: ornp 3.2s ease-in-out infinite; filter: drop-shadow(0 0 3px var(--orn)); }
+.fc .orn svg { width: 100%; height: 100%; display: block; }
+.fc .orn.tl { top: 5px; left: 5px } .fc .orn.tr { top: 5px; right: 5px; transform: scaleX(-1) }
+.fc .orn.bl { bottom: 5px; left: 5px; transform: scaleY(-1) } .fc .orn.br { bottom: 5px; right: 5px; transform: scale(-1,-1) }
+.fc.r-Э { --orn: #b46ae8 } .fc.r-Л { --orn: #e8c25a }
+@keyframes ornp { 50% { opacity: .45 } }
+
+/* Э и Л: глянцевый блик по диагонали, раз в несколько секунд */
+.fc .glare { position: absolute; inset: 0; z-index: 7; pointer-events: none; overflow: hidden; border-radius: 13px; }
+.fc .glare::before { content: ''; position: absolute; top: -20%; bottom: -20%; width: 45%; left: 0;
+  background: linear-gradient(105deg, transparent 0%, rgba(255,255,255,.0) 20%, rgba(255,255,255,var(--ga)) 50%, rgba(255,255,255,0) 80%, transparent 100%);
+  transform: translateX(-160%) skewX(-12deg); animation: glare var(--gt) ease-in-out infinite; }
+.fc.r-Э { --ga: .38; --gt: 5s } .fc.r-Л { --ga: .55; --gt: 4s }
+@keyframes glare { 0% { transform: translateX(-160%) skewX(-12deg) } 28% { transform: translateX(330%) skewX(-12deg) } 100% { transform: translateX(330%) skewX(-12deg) } }
+
+/* Л: бегущий переливающийся градиент по контуру */
 .fc.r-Л::before { content: ''; position: absolute; inset: -60%; z-index: 4; pointer-events: none;
-  background: conic-gradient(from 0deg, transparent 0 55%, rgba(140,255,210,1) 70%, transparent 85%);
-  animation: spin 3s linear infinite; will-change: transform; }
-.fc.r-Л .ring { position: absolute; inset: 4px; border-radius: 12px; background: #c9a77c url(parchment.webp) -4px -4px/240px 400px; z-index: 4; pointer-events: none; overflow: hidden; }
-.fc.r-Л .ring::before { content: ''; position: absolute; inset: -40%;
-  background: repeating-conic-gradient(from 0deg, rgba(20,230,150,.0) 0deg, rgba(20,200,130,.30) 18deg, rgba(20,230,150,0) 36deg);
-  -webkit-mask: radial-gradient(circle, transparent 18%, #000 55%, transparent 75%); mask: radial-gradient(circle, transparent 18%, #000 55%, transparent 75%);
-  animation: spin 9s linear infinite; will-change: transform; }
-.fc.r-Л .ring::after { content: ''; position: absolute; inset: -40%;
-  background: repeating-conic-gradient(from 10deg, rgba(160,255,220,0) 0deg, rgba(60,220,160,.22) 12deg, rgba(160,255,220,0) 24deg);
-  -webkit-mask: radial-gradient(circle, transparent 30%, #000 60%, transparent 72%); mask: radial-gradient(circle, transparent 30%, #000 60%, transparent 72%);
-  animation: spin 14s linear infinite reverse; will-change: transform; }
-.fc.r-Л .fx i { width: 4px; height: 4px; background: #e8fff4; box-shadow: 0 0 6px 2px #19e08f; animation: twinkle 2.2s ease-in-out infinite; }
-@keyframes twinkle { 0%,100% { opacity: 0; transform: scale(.4) } 50% { opacity: 1; transform: scale(1.2) } }
+  background: conic-gradient(#19d98c, #ffe08a, #19d98c, #0fa86c, #ffd45a, #19d98c);
+  animation: spin 4s linear infinite; will-change: transform; }
+.fc.r-Л .ring { position: absolute; inset: 4px; border-radius: 12px; background: #c9a77c url(parchment.webp) -4px -4px/240px 400px;
+  z-index: 4; pointer-events: none; overflow: hidden; }
+/* Л: еле заметный голографический отлив пергамента */
+.fc.r-Л .ring::after { content: ''; position: absolute; inset: 0;
+  background: linear-gradient(120deg, rgba(40,220,150,0) 20%, rgba(40,220,150,.16) 35%, rgba(255,220,120,.18) 50%, rgba(120,200,255,.12) 62%, rgba(40,220,150,0) 78%) 0 0/250% 250%;
+  animation: holo 7s ease-in-out infinite alternate; }
+@keyframes holo { from { background-position: 0% 0% } to { background-position: 100% 100% } }
 @keyframes spin { to { transform: rotate(360deg) } }
-.fc > :not(.fx):not(.ring) { position: relative; z-index: 6; }
-/* вне открытой карточки анимации выключены (галерея, поле боя) */
-.fc.still, .fc.still *, .fc.still::before, .fc.still::after, .fc.still .fx::before, .fc.still .ring::before, .fc.still .ring::after { animation: none !important; }
-.fc.still .fx i { display: none; }
+/* Л: изумруд в центре верхнего края */
+.fc .gem { position: absolute; top: -3px; left: 50%; width: 11px; height: 11px; margin-left: -5.5px; z-index: 8; transform: rotate(45deg);
+  background: linear-gradient(135deg, #b8ffe0, #19c97f 45%, #087a4a); border: 1.5px solid #ffe28a; border-radius: 2px;
+  box-shadow: 0 0 6px 1px rgba(30,230,150,.8); }
+/* Л: золотой отблеск на имени */
+.fc.r-Л .nm { background: linear-gradient(100deg, var(--ink2) 44%, #c98a12 48%, #f0c040 50%, #c98a12 52%, var(--ink2) 56%) 0 0/300% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; animation: nameglint 4s ease-in-out infinite; }
+@keyframes nameglint { 0%, 55% { background-position: 100% 0 } 85%, 100% { background-position: 0% 0 } }
+
+.fc > :not(.fx):not(.ring):not(.orn):not(.glare):not(.gem) { position: relative; z-index: 6; }
+/* вне открытой карточки анимации выключены (галерея, поле боя), материал рамки остаётся */
+.fc.still, .fc.still *, .fc.still::before, .fc.still::after, .fc.still .ring::after, .fc.still .glare::before { animation: none !important; }
+.fc.still .fx i, .fc.still .glare { display: none; }
 
 /* --- имя и версия --- */
 .fc .head { height: 46px; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -83,7 +102,7 @@
 .fc .ic { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid #7a5230; margin: 0 auto; box-shadow: inset 0 0 0 1px rgba(201,162,90,.6);
   display: flex; align-items: center; justify-content: center; font-size: 14px; line-height: 1; background: #f1e4c8; }
 .fc .st .v { font-weight: 700; font-size: 19px; color: var(--ink); margin-top: 2px; white-space: nowrap; }
-.fc .hp-g { color: #1f8a2c } .fc .hp-y { color: #f2c230; -webkit-text-stroke: .8px #5a3a14; paint-order: stroke fill; } .fc .hp-r { color: #c62020 }
+.fc .hp-g { color: #1f8a2c } .fc .hp-y { color: #b06400 } .fc .hp-r { color: #b3121a }
 .fc .up { color: #1f8a2c; font-size: 13px } .fc .dn { color: #c62020; font-size: 13px }
 
 /* --- бонусы и способности --- */

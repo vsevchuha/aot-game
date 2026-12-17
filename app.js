@@ -88,6 +88,7 @@ function closeCard() {
 document.getElementById('detail').onclick = e => { if (e.target.id === 'detail') closeCard(); };
 
 document.getElementById('btnAuction').onclick = () => auOpen();
+document.getElementById('btnSandbox').onclick = () => sbOpen();
 
 // iOS иногда «застревает» в старой ширине после поворота или возврата в приложение — заставляем пересчитать
 // реальная высота экрана: iOS иногда считает её неправильно (на полосу статуса меньше), поэтому меряем сами

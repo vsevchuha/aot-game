@@ -69,3 +69,11 @@
 /* верхняя строка (бойцы) — по центру нижней строки (титаны + гражданский) */
 .au-team { align-self: flex-start; align-items: center; }
 .au-team > .au-sec { align-self: center; }
+/* активная панель не должна сжимать имя: всё, кроме истории ставок, не сжимается */
+.au-pl > * { flex-shrink: 0; }
+.au-pl > .au-log { flex-shrink: 1; }
+.au-pl h3 { line-height: 1.25; min-height: 1.25em; }
+.au-pl { gap: 4px; }
+.au-go, .au-pass { white-space: nowrap; padding: 8px 14px; font-size: 15px; }
+.au-bid { gap: 4px; }
+.au-cur b { font-size: 22px; }

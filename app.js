@@ -73,7 +73,16 @@ document.getElementById('detail').onclick = e => {
 document.getElementById('btnAuction').onclick = () => auOpen();
 
 // iOS иногда «застревает» в старой ширине после поворота или возврата в приложение — заставляем пересчитать
+// реальная высота экрана: iOS иногда считает её неправильно (на полосу статуса меньше), поэтому меряем сами
+function measure() {
+  const h = Math.max(innerHeight, document.documentElement.clientHeight, window.visualViewport ? visualViewport.height : 0);
+  document.documentElement.style.setProperty('--app-h', h + 'px');
+}
+[0, 100, 400, 1000].forEach(t => setTimeout(measure, t));
+addEventListener('resize', measure);
+if (window.visualViewport) visualViewport.addEventListener('resize', measure);
 function relayout() {
+  measure();
   window.scrollTo(0, 0);
   document.body.style.width = innerWidth + 'px'; requestAnimationFrame(() => { document.body.style.width = ''; });
   if (typeof AU !== 'undefined' && AU && document.getElementById('auction').classList.contains('active')) auRender();

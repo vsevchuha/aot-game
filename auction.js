@@ -105,12 +105,14 @@ function auFinishLot() {
   AU.forced = 1 - w;           // следующий лот открывает тот, кто не забрал эту карту
   AU.idx++;
   auSave();
-  auStartLot();
+  const last = AU.idx >= AU.lots.length;
+  if (last) { AU.turn = null; auRender(); } else auStartLot();
+  const toResult = () => setTimeout(() => { AU.done = true; auSave(); auRender(); }, 500);
   // куда летит: нужный слот нужной секции победителя
   const panel = document.querySelectorAll('#auction .au-pl')[w];
   const sec = panel && panel.querySelector(`.au-row[data-type="${c.type}"]`);
   const slot = sec && sec.children[slotIdx];
-  if (!from || !slot || AU.done) { auBusy = false; return; }
+  if (!from || !slot || AU.done) { auBusy = false; if (last) toResult(); return; }
   panel.querySelectorAll('.au-slot[data-card]').forEach(el => {
     const b = before[el.dataset.card]; if (!b || el === slot) return;
     const r = el.getBoundingClientRect(), dx = b.left - r.left, dy = b.top - r.top;
@@ -134,6 +136,7 @@ function auFinishLot() {
     slot.style.visibility = ''; slot.animate([{ transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 250, easing: 'ease-out' });
     if (next) next.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 300, fill: 'forwards' }).onfinish = () => { next.style.opacity = ''; };
     auBusy = false;
+    if (last) toResult();
   };
 }
 
@@ -209,21 +212,20 @@ function auRender() {
   const scr = document.getElementById('auction');
   if (!AU) return;
   if (AU.done) { auResult(); return; }
-  const c = cardById(AU.lots[AU.idx]);
+  const c = cardById(AU.lots[AU.idx]);   // после последней карты — undefined, центр пустой
   const s = Math.min((innerHeight - 46) / 400, 1.2);
   scr.innerHTML = `
     <div class="au-wrap">
       ${panelHtml(0)}
       <div class="au-mid">
-        <div class="au-top"><button class="au-exit" id="auExit">‹</button><div class="au-info">Лот ${AU.idx + 1} из 12 · дальше: ${remainingRar()}</div></div>
-        <div class="au-card" style="width:${240 * s}px;height:${400 * s}px">${fullCard(c)}</div>
+        <div class="au-top"><button class="au-exit" id="auExit">‹</button><div class="au-info">${c ? `Лот ${AU.idx + 1} из 12 · дальше: ${remainingRar()}` : 'Все лоты разыграны'}</div></div>
+        <div class="au-card" style="width:${240 * s}px;height:${400 * s}px">${c ? fullCard(c) : ''}</div>
       </div>
       ${panelHtml(1)}
     </div>
     <div id="auToast" class="au-toast"></div>`;
   const box = scr.querySelector('.au-card');
-  box.firstElementChild.style.setProperty('--s', s);
-  attachTips(box, c);
+  if (c) { box.firstElementChild.style.setProperty('--s', s); attachTips(box, c); }
   const r = document.getElementById('auRange'), go = document.getElementById('auGo');
   if (r && !r.classList.contains('off')) slider(r, v => go.textContent = `Поставить ${v}$`);
   if (go) go.onclick = () => auRaise(+r.dataset.v);

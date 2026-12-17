@@ -398,10 +398,10 @@ function endTurn(B) {
   for (const t of alive(B)) if (t.o === o && t.f.pure) { evs.push(...moveTitan(B, t)); if (checkEnd(B)) return evs; }
   if (o !== B.first) {      // оба сходили — новый раунд
     if (B.lastDamageRound !== null && B.round - B.lastDamageRound >= 10) return finishByTimer(B), evs;
-    B.round++; B.first = 1 - B.first;
+    B.round++;
     say(B, `— Раунд ${B.round} —`, 'sys');
-    B.turn = B.first;
-  } else B.turn = 1 - o;
+  }
+  B.turn = 1 - o;            // ходы строго чередуются: 3 действия одного, потом 3 действия другого
   beginTurn(B);
   return evs;
 }

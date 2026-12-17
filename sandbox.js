@@ -64,16 +64,26 @@ function sbPicker(o) {
 // ---------- 2. расстановка и бой ----------
 function sbNewBattle() {
   SB.B = createBattle(SB.teams, null);
+  SB.B.first = 0;            // против бота первым всегда ходите вы
   botPlace(SB.B, 1);
   SB.sel = null; SB.mode = null; SB.busy = false; SB.placing = null;
   sbRender();
 }
 
 // размеры поля под экран
+function safeInsets() {
+  let p = document.getElementById('safeProbe');
+  if (!p) { p = document.createElement('div'); p.id = 'safeProbe';
+    p.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;left:0;top:0;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)';
+    document.body.appendChild(p); }
+  const s = getComputedStyle(p);
+  return { l: parseFloat(s.paddingLeft) || 0, r: parseFloat(s.paddingRight) || 0 };
+}
 function sbGeom() {
-  const panel = 230, top = 40, pad = 10;
-  const cw = Math.floor(Math.min((innerWidth - panel - pad * 3) / BW, (innerHeight - top - pad * 2 - 26) / BH));
-  return { cw, panel, top, pad };
+  const panel = 230, top = 40, pad = 10, si = safeInsets();
+  const L = Math.max(pad, si.l), R = Math.max(pad, si.r);
+  const cw = Math.floor(Math.min((innerWidth - panel - L - R - pad) / BW, (innerHeight - top - pad * 2 - 26) / BH));
+  return { cw, panel, top, pad, L, R };
 }
 
 function sbTopHtml() {
@@ -92,7 +102,7 @@ function sbRender() {
     SB.cw = cw;
     scr.innerHTML = `
       <div class="sb-top" id="sbTop"></div>
-      <div class="sb-main">
+      <div class="sb-main" style="padding-left:${g.L}px;padding-right:${g.R}px">
         <div class="sb-board" id="sbBoard" style="width:${cw * BW}px;height:${cw * BH}px;--cw:${cw}px">
           <div class="sb-cells" id="sbCells"></div>
           <div class="sb-units" id="sbUnits"></div>
@@ -167,7 +177,13 @@ function sbUnits() {
       const sel = SB.sel === u, isT = tgt && tgt.has(u.uid);
       t.className = `tk ${sel ? 'sel' : ''} ${isT ? 'tgt' : ''} ${u.fake ? 'fake' : ''} ${u.f && u.f.pure ? 'pure' : ''}`;
       const dots = B.phase === 'battle' && u.o === B.turn && !u.f.pure && !u.fake ? `<span class="tk-acts">${[0, 1].map(j => `<i class="${j < 2 - u.used ? 'on' : ''}"></i>`).join('')}</span>` : '';
-      t.innerHTML = (u.fake ? '<div class="tk-fake">?</div>' : `<img src="${u.c.img}" alt="">`) + (u.fake ? '' : hpArc(u, sz)) + dots + (u.carry ? '<span class="tk-carry">🗡</span>' : '');
+      const sig = [sz, u.hp, dots, u.carry].join('|');
+      if (t.dataset.sig !== sig) {
+        if (!t.querySelector('img, .tk-fake')) t.insertAdjacentHTML('afterbegin', u.fake ? '<div class="tk-fake">?</div>' : `<img src="${u.c.img}" alt="">`);
+        t.querySelectorAll('.hp, .tk-acts, .tk-carry').forEach(e => e.remove());
+        t.insertAdjacentHTML('beforeend', (u.fake ? '' : hpArc(u, sz)) + dots + (u.carry ? '<span class="tk-carry">🗡</span>' : ''));
+        t.dataset.sig = sig;
+      }
       t.onclick = e => { e.stopPropagation(); sbCellTap(u.x, u.y, u); };
     });
   }
@@ -324,22 +340,45 @@ async function boom(ev) {
   Object.assign(d.style, { left: (ev.x + .5) * cw + 'px', top: (ev.y + .5) * cw + 'px', width: r * 2 * cw + 'px', height: r * 2 * cw + 'px' });
   b.appendChild(d); await wait(650); d.remove();
 }
-// бросок кубика: грань «крутится», потом останавливается на результате
+// бросок кубика: кубик падает сверху на стол, подпрыгивает, катится и останавливается гранью с результатом
+const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+const faceHtml = n => `<div class="pips">${[1,2,3,4,5,6,7,8,9].map(i => `<i class="${PIPS[n].includes(i) ? 'on' : ''}"></i>`).join('')}</div>`;
+// поворот куба, при котором к нам смотрит нужная грань
+const FACE_ROT = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 2: [-90, 0], 5: [90, 0] };
+let diceSkip = null;
 async function rollDie(sides, value, label, ev) {
   const el = document.getElementById('sbDice'); if (!el) return;
-  const extra = ev && ev.total !== undefined ? `${value} + ${ev.dodge}${ev.sur ? ' − 2' : ''} = ${ev.total}` : '';
-  el.innerHTML = `<div class="die d${sides}"><span>?</span></div><div class="die-l"></div>`;
-  el.classList.add('show');
-  const face = el.querySelector('.die span'), die = el.querySelector('.die');
-  die.animate([{ transform: 'rotate(0) scale(.6)' }, { transform: 'rotate(540deg) scale(1.1)' }, { transform: 'rotate(720deg) scale(1)' }], { duration: 700, easing: 'cubic-bezier(.2,.7,.3,1)' });
-  for (let i = 0; i < 8; i++) { face.textContent = 1 + rnd(sides); await wait(80); }
-  face.textContent = value;
+  const extra = ev && ev.total !== undefined ? `${value} + юркость ${ev.dodge}${ev.sur ? ' − 2 засада' : ''} = ${ev.total}` : '';
   const crit = sides === 6 && value === 1 ? 'crit-fail' : sides === 6 && value === 6 ? 'crit' : '';
-  if (crit) die.classList.add(crit);
-  el.querySelector('.die-l').innerHTML = `${extra ? `<small>${extra}</small>` : ''}<b>${label}</b>`;
-  await wait(SB.fast ? 300 : 750);
-  el.classList.remove('show');
-  await wait(120);
+  const cube = sides === 6
+    ? `<div class="cube" id="cube">${[['f', 1], ['b', 6], ['r', 3], ['l', 4], ['t', 2], ['d', 5]].map(([s, n]) => `<div class="face ${s}">${faceHtml(n)}</div>`).join('')}</div>`
+    : `<div class="d8" id="cube"><span>${value}</span></div>`;
+  el.innerHTML = `<div class="table"><div class="drop"><div class="shadow" id="shadow"></div><div class="scene">${cube}</div></div>
+    <div class="die-l" id="dieL">${extra ? `<small>${extra}</small>` : ''}<b class="${crit}">${label}</b></div><div class="die-hint">нажмите, чтобы пропустить</div></div>`;
+  el.classList.add('show');
+  const c = document.getElementById('cube'), sh = document.getElementById('shadow'), lab = document.getElementById('dieL');
+  const [fx, fy] = sides === 6 ? FACE_ROT[value] : [0, 0];
+  const sx = 720 + rnd(2) * 360, sy = 540 + rnd(2) * 360, sz = rnd(2) ? 25 : -25;
+  const T = 1500;
+  const fall = c.animate([
+    { transform: `translate3d(-60px,-230px,0) rotateX(${fx + sx}deg) rotateY(${fy + sy}deg) rotateZ(${sz * 4}deg)`, offset: 0, easing: 'cubic-bezier(.55,0,1,.45)' },
+    { transform: `translate3d(-10px,0,0) rotateX(${fx + sx * .45}deg) rotateY(${fy + sy * .5}deg) rotateZ(${sz * 2}deg)`, offset: .38, easing: 'cubic-bezier(0,.55,.45,1)' },
+    { transform: `translate3d(14px,-55px,0) rotateX(${fx + sx * .22}deg) rotateY(${fy + sy * .25}deg) rotateZ(${sz}deg)`, offset: .55, easing: 'cubic-bezier(.55,0,1,.45)' },
+    { transform: `translate3d(26px,0,0) rotateX(${fx + 90}deg) rotateY(${fy + 30}deg) rotateZ(${sz / 2}deg)`, offset: .72, easing: 'cubic-bezier(0,.55,.45,1)' },
+    { transform: `translate3d(32px,-12px,0) rotateX(${fx + 30}deg) rotateY(${fy + 10}deg) rotateZ(0deg)`, offset: .82, easing: 'ease-in' },
+    { transform: `translate3d(36px,0,0) rotateX(${fx}deg) rotateY(${fy}deg) rotateZ(0deg)`, offset: 1 }
+  ], { duration: T, fill: 'forwards' });
+  sh.animate([{ transform: 'translateX(-60px) scale(.3)', opacity: .15 }, { transform: 'translateX(-10px) scale(1)', opacity: .55, offset: .38 },
+    { transform: 'translateX(14px) scale(.7)', opacity: .35, offset: .55 }, { transform: 'translateX(26px) scale(1)', opacity: .55, offset: .72 },
+    { transform: 'translateX(36px) scale(1)', opacity: .55 }], { duration: T, fill: 'forwards' });
+  let skipped = false;
+  const skip = new Promise(r => { diceSkip = () => { skipped = true; r(); }; el.onclick = () => diceSkip(); });
+  await Promise.race([new Promise(r => fall.onfinish = r), skip]);
+  if (skipped) fall.finish();
+  lab.classList.add('show');
+  if (!skipped) await Promise.race([wait(1300), skip]);
+  el.classList.remove('show'); el.onclick = null; diceSkip = null;
+  await wait(150);
 }
 
 function sbTicker() {

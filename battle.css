@@ -81,15 +81,30 @@
 .lg { color: var(--text); } .lg.sys { color: #e9c98a; text-align: center; } .lg.death { color: #ff7a6a; } .lg.big { color: #f3b04a; } .lg.heal { color: #7fd88a; } .lg.move, .lg.titan { color: var(--dim); }
 .sb-ticker { position: absolute; left: 0; right: 0; bottom: 0; height: 26px; padding: 0 14px; font-size: 11px; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
 .sb-ticker .lg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
-.sb-dice { position: fixed; left: 50%; top: 46%; transform: translate(-50%,-50%); z-index: 50; display: none; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+.sb-dice { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.45); }
 .sb-dice.show { display: flex; }
-.die { width: 64px; height: 64px; border-radius: 14px; background: linear-gradient(145deg, #fff, #ddd); box-shadow: 0 6px 18px rgba(0,0,0,.6), inset 0 -4px 0 rgba(0,0,0,.15);
-  display: flex; align-items: center; justify-content: center; font: 700 34px Corm, serif; color: #3a2214; }
-.die.d8 { border-radius: 8px; transform: rotate(45deg); }
-.die.crit-fail { background: linear-gradient(145deg, #ff8a7a, #b3121a); color: #fff; }
-.die.crit { background: linear-gradient(145deg, #b6ffb0, #2f9a3c); color: #fff; }
-.die-l { text-align: center; background: rgba(20,16,14,.9); padding: 6px 14px; border-radius: 10px; }
-.die-l b { display: block; font-size: 16px; } .die-l small { display: block; font-size: 11px; color: var(--dim); }
+.table { position: relative; width: 300px; height: 200px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 14px; box-sizing: border-box;
+  background: radial-gradient(ellipse at 50% 40%, #2f6a3a, #1d4426 70%, #143019); box-shadow: 0 0 0 6px #5a3a20, 0 0 0 8px #3a2214, 0 12px 30px rgba(0,0,0,.7), inset 0 0 40px rgba(0,0,0,.5); }
+.drop { position: absolute; left: 50%; top: 52%; width: 0; height: 0; }
+.scene { position: absolute; left: -28px; top: -56px; width: 56px; height: 56px; perspective: 600px; }
+.shadow { position: absolute; left: 0; top: 2px; width: 60px; height: 14px; margin-left: -30px; border-radius: 50%; background: rgba(0,0,0,.55); filter: blur(4px); }
+.cube { position: absolute; inset: 0; transform-style: preserve-3d; }
+.face { position: absolute; inset: 0; border-radius: 10px; background: linear-gradient(145deg, #fffdf6, #e6dfcf); box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.12), inset 0 -3px 6px rgba(0,0,0,.12); backface-visibility: hidden; }
+.face.f { transform: translateZ(28px); } .face.b { transform: rotateY(180deg) translateZ(28px); }
+.face.r { transform: rotateY(90deg) translateZ(28px); } .face.l { transform: rotateY(-90deg) translateZ(28px); }
+.face.t { transform: rotateX(90deg) translateZ(28px); } .face.d { transform: rotateX(-90deg) translateZ(28px); }
+.pips { position: absolute; inset: 8px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); }
+.pips i { justify-self: center; align-self: center; width: 9px; height: 9px; border-radius: 50%; }
+.pips i.on { background: radial-gradient(circle at 35% 35%, #555, #111); }
+.face.f .pips i.on:only-child, .face.f .pips i.on { }
+.d8 { position: absolute; inset: 4px; transform: rotate(45deg); border-radius: 8px; background: linear-gradient(145deg, #e9d6ff, #7a4ab0);
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(0,0,0,.5); }
+.d8 span { transform: rotate(-45deg); font: 700 24px Corm, serif; color: #fff; }
+.die-l { position: relative; text-align: center; background: rgba(20,16,14,.92); padding: 6px 14px; border-radius: 10px; opacity: 0; transform: translateY(6px); transition: .25s; }
+.die-l.show { opacity: 1; transform: none; }
+.die-l b { display: block; font-size: 17px; } .die-l small { display: block; font-size: 11px; color: var(--dim); }
+.die-l b.crit-fail { color: #ff6a5a; } .die-l b.crit { color: #7fe08a; }
+.die-hint { position: absolute; top: 8px; font-size: 10px; color: rgba(255,255,255,.4); }
 .sb-boom { position: absolute; transform: translate(-50%,-50%); border-radius: 50%; pointer-events: none; z-index: 30;
   background: radial-gradient(circle, rgba(255,250,220,.95), rgba(255,160,40,.75) 35%, rgba(200,50,20,.3) 65%, transparent 72%); animation: boom .65s ease-out forwards; }
 @keyframes boom { from { transform: translate(-50%,-50%) scale(.2); opacity: 1 } to { transform: translate(-50%,-50%) scale(1.1); opacity: 0 } }

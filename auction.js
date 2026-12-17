@@ -59,12 +59,13 @@ function auStartLot() {
     const w = canTake(AU.players[f], c.type) ? f : o;
     AU.bid = { amount: 1, by: w }; AU.turn = null;
     auSave(); auRender();
-    auFinishLot(`${AU.players[w].name} забирает за 1$ — у соперника уже набраны ${TYPE_RU[c.type]}`);
+    auToast(`${AU.players[w].name} забирает за 1$`, `у соперника уже набраны ${TYPE_RU[c.type]}`);
+    setTimeout(() => auFinishLot(), 1300);
     return;
   }
-  AU.bid = { amount: 1, by: f };
-  AU.log.push(`${AU.players[f].name}: 1$ (автоставка)`);
-  AU.turn = o;
+  // торг открывает тот, кто не забрал предыдущую карту (на первом лоте — случайный игрок)
+  AU.bid = null;
+  AU.turn = f;
   auSave(); auRender();
 }
 
@@ -78,20 +79,54 @@ function auRaise(amount) {
 
 function auPass() {
   const p = AU.turn;
-  AU.log.push(`${AU.players[p].name}: пас`);
+  if (!AU.bid) {   // пас без единой ставки — карта уходит сопернику за 1$
+    AU.bid = { amount: 1, by: 1 - p };
+    AU.log.push(`${AU.players[p].name}: пас`);
+  } else AU.log.push(`${AU.players[p].name}: пас`);
   AU.turn = null;
   auFinishLot();
 }
 
-function auFinishLot(note) {
+let auBusy = false;
+function auFinishLot() {
+  if (auBusy) return; auBusy = true;
   const c = cardById(AU.lots[AU.idx]), w = AU.bid.by, price = AU.bid.amount;
   const P = AU.players[w];
+  // откуда летит карта
+  const src = document.querySelector('#auction .au-card');
+  const from = src && src.getBoundingClientRect();
+  const flyer = src && src.cloneNode(true);
+  // обновляем состояние и сразу показываем следующий лот
+  const slotIdx = P.team.filter(x => cardById(x.id).type === c.type).length;
   P.money -= price; P.team.push({ id: c.id, price });
-  AU.forced = 1 - w;           // следующий обязательный 1$ ставит тот, кто не забрал карту
+  AU.forced = 1 - w;           // следующий лот открывает тот, кто не забрал эту карту
   AU.idx++;
   auSave();
-  auToast(`${c.name} → ${P.name} за ${price}$`, note);
-  setTimeout(() => { auStartLot(); }, 1500);
+  auStartLot();
+  // куда летит: нужный слот нужной секции победителя
+  const panel = document.querySelectorAll('#auction .au-pl')[w];
+  const sec = panel && panel.querySelector(`.au-row[data-type="${c.type}"]`);
+  const slot = sec && sec.children[slotIdx];
+  if (!from || !slot || AU.done) { auBusy = false; return; }
+  const to = slot.getBoundingClientRect();
+  const next = document.querySelector('#auction .au-card');
+  slot.style.visibility = 'hidden'; if (next) next.style.opacity = 0;
+  flyer.classList.add('au-flyer');
+  Object.assign(flyer.style, { left: from.left + 'px', top: from.top + 'px', width: from.width + 'px', height: from.height + 'px' });
+  document.body.appendChild(flyer);
+  const sc = to.height / from.height;
+  const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height / 2 - (from.top + from.height / 2);
+  const anim = flyer.animate([
+    { transform: 'translate(0,0) scale(1)', opacity: 1 },
+    { transform: `translate(${dx * .6}px,${dy * .6 - 30}px) scale(${(1 + sc) / 2})`, opacity: 1, offset: .55 },
+    { transform: `translate(${dx}px,${dy}px) scale(${sc})`, opacity: .2 }
+  ], { duration: 700, easing: 'cubic-bezier(.4,0,.2,1)' });
+  anim.onfinish = () => {
+    flyer.remove();
+    slot.style.visibility = ''; slot.animate([{ transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 250, easing: 'ease-out' });
+    if (next) next.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 300, fill: 'forwards' }).onfinish = () => { next.style.opacity = ''; };
+    auBusy = false;
+  };
 }
 
 // ---------- отрисовка ----------
@@ -110,10 +145,10 @@ function slotHtml(x) {
 function teamHtml(p) {
   const sec = t => { const got = p.team.filter(x => cardById(x.id).type === t);
     return Array.from({ length: AU_QUOTA[t] }, (_, k) => slotHtml(got[k])).join(''); };
-  return `<div class="au-sec"><span>Бойцы</span><div class="au-row">${sec('боец')}</div></div>
+  return `<div class="au-sec"><span>Бойцы</span><div class="au-row" data-type="боец">${sec('боец')}</div></div>
     <div class="au-sec2">
-      <div class="au-sec"><span>Титаны</span><div class="au-row">${sec('титан')}</div></div>
-      <div class="au-sec"><span>Гражданский</span><div class="au-row">${sec('гражданский')}</div></div>
+      <div class="au-sec"><span>Титаны</span><div class="au-row" data-type="титан">${sec('титан')}</div></div>
+      <div class="au-sec"><span>Гражданский</span><div class="au-row" data-type="гражданский">${sec('гражданский')}</div></div>
     </div>`;
 }
 
@@ -130,13 +165,15 @@ function panelHtml(i) {
   const p = AU.players[i], active = AU.turn === i;
   let ctl = '';
   if (active) {
-    const min = AU.bid.amount + 1, max = maxBid(p);
-    const who = AU.players[AU.bid.by].name;
+    const min = AU.bid ? AU.bid.amount + 1 : 1, max = maxBid(p);
+    const cur = AU.bid ? `ставка: <b>${AU.bid.amount}$</b> — ${AU.players[AU.bid.by].name}`
+                       : `ставок ещё нет — <b>ваш ход</b>`;
+    const passHint = AU.bid ? '' : `<div class="au-note">пас — карта уйдёт сопернику за 1$</div>`;
     ctl = `<div class="au-bid">
-      <div class="au-cur">ставка: <b>${AU.bid.amount}$</b> — ${who}</div>
+      <div class="au-cur">${cur}</div>
       ${max >= min ? `
         <div class="au-slider" id="auRange" data-min="${min}" data-max="${max}" data-v="${min}"><div class="au-fill"></div><div class="au-thumb"><span>${min}$</span></div></div><div class="au-mm"><span>${min}$</span><span>${max}$</span></div>
-        <div class="au-btns"><button class="au-go" id="auGo">Поставить ${min}$</button><button class="au-pass" id="auPass">Пас</button></div>`
+        <div class="au-btns"><button class="au-go" id="auGo">Поставить ${min}$</button><button class="au-pass" id="auPass">Пас</button></div>${passHint}`
       : `<div class="au-note">Больше поставить нельзя (макс. ${max}$)</div>
          <div class="au-btns"><button class="au-pass" id="auPass">Пас</button></div>`}
     </div>`;
@@ -229,7 +266,7 @@ function auOpen() {
   const saved = auLoad();
   if (saved && !saved.done) {
     AU = saved;
-    if (AU.turn === null && AU.bid) { auSave(); auStartLot(); }   // закрыли посреди передачи лота
+    if (AU.turn === null) { auSave(); auStartLot(); }   // закрыли посреди передачи лота
     else auRender();
     return;
   }

@@ -53,13 +53,13 @@ function auNew(n1, n2) {
 function auStartLot() {
   if (AU.idx >= AU.lots.length) { AU.done = true; auSave(); auRender(); return; }
   const c = cardById(AU.lots[AU.idx]), f = AU.forced, o = 1 - f;
-  AU.log = [];
+  AU.log = []; AU.note = null;
   // квота: если один не может взять этот тип — карта уходит другому за 1$
   if (!canTake(AU.players[f], c.type) || !canTake(AU.players[o], c.type)) {
     const w = canTake(AU.players[f], c.type) ? f : o;
     AU.bid = { amount: 1, by: w }; AU.turn = null;
+    AU.note = { to: w, text: `Забирает за 1$ — у соперника уже набраны ${TYPE_RU[c.type]}` };
     auSave(); auRender();
-    auToast(`${AU.players[w].name} забирает за 1$`, `у соперника уже набраны ${TYPE_RU[c.type]}`);
     setTimeout(() => auFinishLot(), 1300);
     return;
   }
@@ -204,7 +204,7 @@ function panelHtml(i) {
     <div class="au-money">${p.money}$ <small>макс. ставка ${Math.max(0, maxBid(p))}$</small></div>
     <div class="au-team">${teamHtml(p)}</div>
     <div class="au-log">${i === AU.turn ? AU.log.slice(-4).map(l => `<div>${l}</div>`).join('') : ''}</div>
-    ${ctl}${log}
+    ${ctl}${AU.note && AU.note.to === i ? `<div class="au-quota">${AU.note.text}</div>` : ''}${log}
   </div>`;
 }
 

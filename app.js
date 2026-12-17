@@ -42,7 +42,7 @@ function renderGrid() {
 }
 
 // ---------- полная карточка ----------
-function openCard(id) {
+function openCard(id, fromEl) {
   const c = CARDS.find(x => x.id === id);
   const box = document.getElementById('fcBox');
   const s = Math.min(innerHeight * 0.92 / 400, 1.4);          // масштаб под высоту экрана
@@ -56,6 +56,14 @@ function openCard(id) {
     box.firstElementChild.style.setProperty('--s', s);
     attachTips(box, c);
     document.getElementById('detail').classList.add('show');
+    // «влёт» карточки из слота команды, если открыли из аукциона
+    if (fromEl) {
+      const f = fromEl.getBoundingClientRect(), t = box.getBoundingClientRect();
+      const sc = f.height / t.height, dx = f.left + f.width / 2 - (t.left + t.width / 2), dy = f.top + f.height / 2 - (t.top + t.height / 2);
+      box.animate([{ transform: `translate(${dx}px,${dy}px) scale(${sc})`, opacity: .3 }, { transform: 'none', opacity: 1 }],
+        { duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      document.getElementById('detail').animate([{ backgroundColor: 'rgba(0,0,0,0)' }, { backgroundColor: 'rgba(0,0,0,.75)' }], { duration: 450 });
+    }
   });
 }
 document.getElementById('detail').onclick = e => {
@@ -63,6 +71,16 @@ document.getElementById('detail').onclick = e => {
 };
 
 document.getElementById('btnAuction').onclick = () => auOpen();
+
+// iOS иногда «застревает» в старой ширине после поворота или возврата в приложение — заставляем пересчитать
+function relayout() {
+  window.scrollTo(0, 0);
+  document.body.style.width = innerWidth + 'px'; requestAnimationFrame(() => { document.body.style.width = ''; });
+  if (typeof AU !== 'undefined' && AU && document.getElementById('auction').classList.contains('active')) auRender();
+}
+addEventListener('orientationchange', () => setTimeout(relayout, 300));
+addEventListener('pageshow', relayout);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(relayout, 100); });
 
 renderGrid();
 

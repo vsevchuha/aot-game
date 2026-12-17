@@ -1,5 +1,5 @@
 // Кэш для работы без интернета. При каждом обновлении игры меняй номер версии.
-const VERSION = 'v0.6.1';
+const VERSION = 'v0.6.2';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'cards.js', 'card.js', 'icons.js', 'auction.js', 'auction.css', 'card.css', 'parchment.webp', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

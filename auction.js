@@ -185,7 +185,10 @@ function panelHtml(i) {
     const passHint = AU.bid ? '' : `<div class="au-note">пас — карта уйдёт сопернику за 1$</div>`;
     ctl = `<div class="au-bid">
       <div class="au-cur">${cur}</div>
-      ${max >= min ? `
+      ${max === min ? `
+        <div class="au-slider off" id="auRange" data-min="${min}" data-max="${max}" data-v="${min}"><div class="au-fill"></div><div class="au-thumb"><span>${min}$</span></div></div>
+        <div class="au-btns"><button class="au-go" id="auGo">Поставить ${min}$</button><button class="au-pass" id="auPass">Пас</button></div>${passHint}`
+      : max > min ? `
         <div class="au-slider" id="auRange" data-min="${min}" data-max="${max}" data-v="${min}"><div class="au-fill"></div><div class="au-thumb"><span>${min}$</span></div></div><div class="au-mm"><span>${min}$</span><span>${max}$</span></div>
         <div class="au-btns"><button class="au-go" id="auGo">Поставить ${min}$</button><button class="au-pass" id="auPass">Пас</button></div>${passHint}`
       : `<div class="au-note">Больше поставить нельзя (макс. ${max}$)</div>
@@ -222,11 +225,11 @@ function auRender() {
   box.firstElementChild.style.setProperty('--s', s);
   attachTips(box, c);
   const r = document.getElementById('auRange'), go = document.getElementById('auGo');
-  if (r) slider(r, v => go.textContent = `Поставить ${v}$`);
+  if (r && !r.classList.contains('off')) slider(r, v => go.textContent = `Поставить ${v}$`);
   if (go) go.onclick = () => auRaise(+r.dataset.v);
   const ps = document.getElementById('auPass'); if (ps) ps.onclick = auPass;
   document.getElementById('auExit').onclick = () => show('menu');
-  scr.querySelectorAll('[data-card]').forEach(el => el.onclick = () => openCard(+el.dataset.card));
+  scr.querySelectorAll('[data-card]').forEach(el => el.onclick = () => openCard(+el.dataset.card, el));
 }
 
 function auResult() {
@@ -244,7 +247,7 @@ function auResult() {
       </div>
       <div class="au-btns"><button class="au-pass" id="auAgain">Новый аукцион</button><button class="au-go" disabled>В бой — скоро</button><button class="au-pass" id="auMenu">В меню</button></div>
     </div>`;
-  scr.querySelectorAll('[data-card]').forEach(el => el.onclick = () => openCard(+el.dataset.card));
+  scr.querySelectorAll('[data-card]').forEach(el => el.onclick = () => openCard(+el.dataset.card, el));
   document.getElementById('auAgain').onclick = () => { AU = null; try { localStorage.removeItem(AU_KEY); } catch (e) {} auSetup(); };
   document.getElementById('auMenu').onclick = () => show('menu');
 }

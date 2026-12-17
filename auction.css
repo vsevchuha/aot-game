@@ -81,3 +81,10 @@
 /* летящая в слот карточка */
 .au-flyer { position: fixed; z-index: 60; pointer-events: none; margin: 0; will-change: transform, opacity; }
 .au-cur b { white-space: nowrap; }
+
+/* единственная возможная сумма: ползунок серый и неактивный */
+.au-slider.off { pointer-events: none; filter: grayscale(1); opacity: .45; }
+.au-slider.off .au-thumb { left: 50%; }
+/* итог: команды по центру своих панелей */
+.au-res .au-pl { align-items: center; }
+.au-res .au-team { align-self: center; }

@@ -73,3 +73,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 /* iOS: после поворота экрана fixed-слои иногда не доходят до низа — растягиваем на всю высоту экрана */
 html { height: 100%; height: -webkit-fill-available; }
 .screen, .overlay, #rotate { bottom: auto; height: 100vh; height: 100lvh; min-height: -webkit-fill-available; }
+
+/* фон самой страницы тёмный — даже если iOS не дорисовал слой, белого не будет видно */
+html { background: #1c1816; }
+body { min-width: 100vw; }

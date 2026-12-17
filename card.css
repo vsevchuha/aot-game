@@ -174,3 +174,6 @@
 .fc .bi.dim img { filter: grayscale(.85); opacity: .45; }
 .fc .bi.empty { filter: none !important; opacity: 1 !important; }
 .fc .bi.empty img { filter: grayscale(1); opacity: .45; }
+
+/* текущее здоровье «20/20» — компактнее */
+.fc .st .v.long { font-size: 15px; letter-spacing: -.3px; }

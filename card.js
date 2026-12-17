@@ -50,7 +50,8 @@ function statHtml(icon, base, mod) {
   let extra = '';
   if (mod > 0) extra = `<span class="up">+${mod}</span>`;
   if (mod < 0) extra = `<span class="dn">${mod}</span>`;
-  return `<div><div class="ic">${icon}</div><div class="v">${base}${extra}</div></div>`;
+  const long = String(base).includes('/') ? ' long' : '';   // «20/20» — мельче, чтобы не налезало на соседнюю цифру
+  return `<div><div class="ic">${icon}</div><div class="v${long}">${base}${extra}</div></div>`;
 }
 
 function fullCard(c, st) {
@@ -64,7 +65,7 @@ function fullCard(c, st) {
   let hp = c.hp;
   if (st.hp !== undefined) {
     const p = st.hp / c.hp * 100;
-    const cls = p > 66 ? 'hp-g' : p >= 33 ? 'hp-y' : 'hp-r';
+    const cls = p > 200 / 3 ? 'hp-g' : p > 100 / 3 ? 'hp-y' : 'hp-r';
     hp = `<span class="${cls}">${st.hp}</span>/${c.hp}`;
   }
 

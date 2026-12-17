@@ -119,38 +119,39 @@ function sbRender() {
   const eb = document.getElementById('sbEnd'); if (eb) eb.onclick = () => sbEndTurn();
   if (B.phase === 'place' && !SB.placing) SB.placing = B.units.find(u => u.o === 0 && u.x === null) || null;
   sbCells(); sbUnits(); sbPanel(); sbTicker();
-  if (B.over && !document.querySelector('.sb-res')) sbResult();
+  if (B.over && !SB.busy && !document.querySelector('.sb-res')) sbResult();
 }
 function confirmQuit() { SB.quitAsk = !SB.quitAsk; if (SB.quitAsk) { const b = document.getElementById('sbQuit'); b.textContent = 'Точно закончить?'; b.classList.add('warn'); setTimeout(() => { SB.quitAsk = false; if (b) { b.textContent = 'Закончить бой'; b.classList.remove('warn'); } }, 2500); return false; } return true; }
 
-// клетки: зоны расстановки и подсветка целей
+// клетки: создаются один раз, потом меняются только классы (так iPhone не перерисовывает поле и фишки не мигают)
 function sbCells() {
   const B = SB.B, el = document.getElementById('sbCells');
-  let h = '';
+  if (!el.children.length) {
+    let h = '';
+    for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++)
+      h += `<div class="sb-cell" data-x="${x}" data-y="${y}" style="left:${x * 100 / BW}%;top:${y * 100 / BH}%"></div>`;
+    el.innerHTML = h;
+    el.querySelectorAll('.sb-cell').forEach(c => c.onclick = () => sbCellTap(+c.dataset.x, +c.dataset.y));
+  }
   const hl = new Map();
   if (B.phase === 'place' && SB.placing) {
     const u = SB.placing;
-    for (let x = 0; x < BW; x++) for (let y = 0; y < BH; y++) {
-      const okc = u.f.still ? x >= 2 && x <= BW - 3 : x <= 1;
-      if (okc) hl.set(x + ',' + y, 'place');
-    }
+    for (let x = 0; x < BW; x++) for (let y = 0; y < BH; y++) if (u.f.still ? x >= 2 && x <= BW - 3 : x <= 1) hl.set(x + ',' + y, 'place');
   }
   if (SB.mode && SB.mode.mode === 'cell') for (const c of SB.mode.targets) hl.set(c.x + ',' + c.y, SB.mode.key === 'coordCell' ? 'coord' : 'move');
-  for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) {
-    const k = x + ',' + y, cls = hl.get(k) || '';
-    const start = x <= 1 ? 'st0' : x >= BW - 2 ? 'st1' : '';
-    const dep = B.depots.some(d => d.x === x && d.y === y) ? '<i class="dep"></i>' : '';
-    const spear = B.grounds.some(g => g.x === x && g.y === y) ? '<i class="gspear">🗡</i>' : '';
-    h += `<div class="sb-cell ${start} ${cls}" data-x="${x}" data-y="${y}" style="left:${x * 100 / BW}%;top:${y * 100 / BH}%">${dep}${spear}</div>`;
-  }
-  el.innerHTML = h;
-  el.querySelectorAll('.sb-cell').forEach(c => c.onclick = () => sbCellTap(+c.dataset.x, +c.dataset.y));
+  el.querySelectorAll('.sb-cell').forEach(c => {
+    const x = +c.dataset.x, y = +c.dataset.y;
+    const cls = `sb-cell ${x <= 1 ? 'st0' : x >= BW - 2 ? 'st1' : ''} ${hl.get(x + ',' + y) || ''}`;
+    if (c.className !== cls) c.className = cls;
+    const inner = (B.depots.some(d => d.x === x && d.y === y) ? '<i class="dep"></i>' : '') + (B.grounds.some(g => g.x === x && g.y === y) ? '<i class="gspear">🗡</i>' : '');
+    if (c.innerHTML !== inner) c.innerHTML = inner;
+  });
 }
 
 // юниты: круглые иконки с дугой здоровья; несколько на клетке — накладываются
 function hpArc(u, size) {
   const r = size / 2 - 1.5, frac = Math.max(0, u.hp / u.c.hp), len = Math.PI * r;
-  const col = frac > .66 ? '#4fbf5a' : frac >= .33 ? '#e0a030' : '#e0453a';
+  const col = frac > 2 / 3 ? '#4fbf5a' : frac > 1 / 3 ? '#e0a030' : '#e0453a';
   return `<svg class="hp" viewBox="0 0 ${size} ${size}"><path d="M ${1.5} ${size / 2} A ${r} ${r} 0 0 1 ${size - 1.5} ${size / 2}" fill="none" stroke="rgba(0,0,0,.55)" stroke-width="3.5"/>
     <path d="M ${1.5} ${size / 2} A ${r} ${r} 0 0 1 ${size - 1.5} ${size / 2}" fill="none" stroke="${col}" stroke-width="3.5" stroke-dasharray="${len * frac} ${len}"/></svg>`;
 }
@@ -170,12 +171,13 @@ function sbUnits() {
       let t = old[u.uid];
       if (!t) { t = document.createElement('div'); t.className = 'tk'; t.dataset.uid = u.uid; el.appendChild(t); t.style.left = left + 'px'; t.style.top = top + 'px'; }
       keep.add(String(u.uid));
-      t.style.width = t.style.height = sz + 'px';
-      requestAnimationFrame(() => { t.style.left = left + 'px'; t.style.top = top + 'px'; });
+      if (t.style.width !== sz + 'px') t.style.width = t.style.height = sz + 'px';
+      if (t.style.left !== left + 'px' || t.style.top !== top + 'px') requestAnimationFrame(() => { t.style.left = left + 'px'; t.style.top = top + 'px'; });
       t.style.setProperty('--tc', TEAM_COL[u.o]);
       t.style.zIndex = 10 + i;
       const sel = SB.sel === u, isT = tgt && tgt.has(u.uid);
-      t.className = `tk ${sel ? 'sel' : ''} ${isT ? 'tgt' : ''} ${u.fake ? 'fake' : ''} ${u.f && u.f.pure ? 'pure' : ''}`;
+      const tc = `tk ${sel ? 'sel' : ''} ${isT ? 'tgt' : ''} ${u.fake ? 'fake' : ''} ${u.f && u.f.pure ? 'pure' : ''}`;
+      if (t.className !== tc) t.className = tc;
       const dots = B.phase === 'battle' && u.o === B.turn && !u.f.pure && !u.fake ? `<span class="tk-acts">${[0, 1].map(j => `<i class="${j < 2 - u.used ? 'on' : ''}"></i>`).join('')}</span>` : '';
       const sig = [sz, u.hp, dots, u.carry].join('|');
       if (t.dataset.sig !== sig) {
@@ -318,8 +320,8 @@ async function sbExec(m, target) {
   const evs = m.key === 'coordCell' ? doAction(B, m.u, 'coord', m.titan, target) : doAction(B, m.u, m.key, target);
   sbRender();
   await sbAnim(evs);
+  await wait(B.over ? 600 : 0);
   SB.busy = false;
-  if (m.u.hp <= 0 || !canAct(B, m.u)) { /* остаётся выбранным, но без действий */ }
   sbRender();
 }
 
@@ -375,6 +377,7 @@ async function rollDie(sides, value, label, ev) {
   const skip = new Promise(r => { diceSkip = () => { skipped = true; r(); }; el.onclick = () => diceSkip(); });
   await Promise.race([new Promise(r => fall.onfinish = r), skip]);
   if (skipped) fall.finish();
+  if (sides === 6) { const keep = { 1: 'f', 6: 'b', 3: 'r', 4: 'l', 2: 't', 5: 'd' }[value]; c.querySelectorAll('.face').forEach(f => { if (!f.classList.contains(keep)) f.style.visibility = 'hidden'; }); }
   lab.classList.add('show');
   if (!skipped) await Promise.race([wait(1300), skip]);
   el.classList.remove('show'); el.onclick = null; diceSkip = null;
@@ -390,7 +393,7 @@ function sbTicker() {
 async function sbEndTurn() {
   const B = SB.B; if (SB.busy || B.turn !== 0) return;
   SB.busy = true; SB.sel = null; SB.mode = null;
-  const evs = endTurn(B); sbRender(); await sbAnim(evs); SB.busy = false; sbRender();
+  const evs = endTurn(B); sbRender(); await sbAnim(evs); if (B.over) await wait(600); SB.busy = false; sbRender();
   if (!B.over && B.turn === 1) sbBotTurn();
 }
 async function sbBotTurn() {
@@ -403,6 +406,7 @@ async function sbBotTurn() {
     sbRender(); await sbAnim(evs); await wait(450);
   }
   if (!B.over) { const evs = endTurn(B); sbRender(); await sbAnim(evs); }
+  if (B.over) await wait(600);
   SB.busy = false; SB.sel = null; sbRender();
   if (!B.over && B.turn === 1) sbBotTurn();
 }

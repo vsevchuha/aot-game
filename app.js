@@ -42,7 +42,11 @@ function renderGrid() {
 }
 
 // ---------- полная карточка ----------
+let cardFrom = null;   // слот, из которого открыли карточку — в него она и «улетит» при закрытии
+let openFrom = null;
 function openCard(id, fromEl) {
+  openFrom = fromEl || null;
+  cardFrom = fromEl || null;
   const c = CARDS.find(x => x.id === id);
   const box = document.getElementById('fcBox');
   const s = Math.min(innerHeight * 0.92 / 400, 1.4);          // масштаб под высоту экрана
@@ -66,9 +70,22 @@ function openCard(id, fromEl) {
     }
   });
 }
-document.getElementById('detail').onclick = e => {
-  if (e.target.id === 'detail') e.currentTarget.classList.remove('show');
-};
+let closing = false;
+function closeCard() {
+  const ov = document.getElementById('detail'), box = document.getElementById('fcBox');
+  if (closing || !ov.classList.contains('show')) return;
+  closing = true;
+  const done = () => { ov.classList.remove('show'); closing = false; };
+  let frames = [{ transform: 'none', opacity: 1 }, { transform: 'scale(.85)', opacity: 0 }];
+  if (cardFrom && document.body.contains(cardFrom)) {       // обратно в свой слот
+    const f = cardFrom.getBoundingClientRect(), t = box.getBoundingClientRect();
+    const sc = f.height / t.height, dx = f.left + f.width / 2 - (t.left + t.width / 2), dy = f.top + f.height / 2 - (t.top + t.height / 2);
+    frames = [{ transform: 'none', opacity: 1 }, { transform: `translate(${dx}px,${dy}px) scale(${sc})`, opacity: .3 }];
+  }
+  box.animate(frames, { duration: 380, easing: 'cubic-bezier(.4,0,.6,1)' });
+  ov.animate([{ backgroundColor: 'rgba(0,0,0,.75)' }, { backgroundColor: 'rgba(0,0,0,0)' }], { duration: 380 }).onfinish = done;
+}
+document.getElementById('detail').onclick = e => { if (e.target.id === 'detail') closeCard(); };
 
 document.getElementById('btnAuction').onclick = () => auOpen();
 

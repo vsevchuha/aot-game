@@ -102,13 +102,19 @@ function auToast(text, note) {
   setTimeout(() => t.classList.remove('show'), 1400);
 }
 
-function teamHtml(p, i) {
-  return Array.from({ length: 6 }, (_, k) => {
-    const x = p.team[k];
-    if (!x) return '<div class="au-slot"></div>';
-    const c = cardById(x.id);
-    return `<div class="au-slot g-${c.rar}" data-card="${c.id}"><img src="${c.img}" alt=""><b>${x.price}$</b></div>`;
-  }).join('');
+function slotHtml(x) {
+  if (!x) return '<div class="au-slot"></div>';
+  const c = cardById(x.id);
+  return `<div class="au-slot g-${c.rar}" data-card="${c.id}"><img src="${c.img}" alt=""><b>${x.price}$</b></div>`;
+}
+function teamHtml(p) {
+  const sec = t => { const got = p.team.filter(x => cardById(x.id).type === t);
+    return Array.from({ length: AU_QUOTA[t] }, (_, k) => slotHtml(got[k])).join(''); };
+  return `<div class="au-sec"><span>Бойцы</span><div class="au-row">${sec('боец')}</div></div>
+    <div class="au-sec2">
+      <div class="au-sec"><span>Титаны</span><div class="au-row">${sec('титан')}</div></div>
+      <div class="au-sec"><span>Гражданский</span><div class="au-row">${sec('гражданский')}</div></div>
+    </div>`;
 }
 
 function needHtml(p) {
@@ -129,7 +135,7 @@ function panelHtml(i) {
     ctl = `<div class="au-bid">
       <div class="au-cur">ставка: <b>${AU.bid.amount}$</b> — ${who}</div>
       ${max >= min ? `
-        <input type="range" id="auRange" min="${min}" max="${max}" value="${min}">
+        <div class="au-slider" id="auRange" data-min="${min}" data-max="${max}" data-v="${min}"><div class="au-fill"></div><div class="au-thumb"><span>${min}$</span></div></div><div class="au-mm"><span>${min}$</span><span>${max}$</span></div>
         <div class="au-btns"><button class="au-go" id="auGo">Поставить ${min}$</button><button class="au-pass" id="auPass">Пас</button></div>`
       : `<div class="au-note">Больше поставить нельзя (макс. ${max}$)</div>
          <div class="au-btns"><button class="au-pass" id="auPass">Пас</button></div>`}
@@ -139,8 +145,7 @@ function panelHtml(i) {
   return `<div class="au-pl ${active ? 'on' : ''}">
     <h3>${p.name}</h3>
     <div class="au-money">${p.money}$ <small>макс. ставка ${Math.max(0, maxBid(p))}$</small></div>
-    <div class="au-need">нужно: ${needHtml(p)}</div>
-    <div class="au-team">${teamHtml(p, i)}</div>
+    <div class="au-team">${teamHtml(p)}</div>
     <div class="au-log">${i === AU.turn ? AU.log.slice(-4).map(l => `<div>${l}</div>`).join('') : ''}</div>
     ${ctl}${log}
   </div>`;
@@ -166,8 +171,8 @@ function auRender() {
   box.firstElementChild.style.setProperty('--s', s);
   attachTips(box, c);
   const r = document.getElementById('auRange'), go = document.getElementById('auGo');
-  if (r) r.oninput = () => go.textContent = `Поставить ${r.value}$`;
-  if (go) go.onclick = () => auRaise(+r.value);
+  if (r) slider(r, v => go.textContent = `Поставить ${v}$`);
+  if (go) go.onclick = () => auRaise(+r.dataset.v);
   const ps = document.getElementById('auPass'); if (ps) ps.onclick = auPass;
   document.getElementById('auExit').onclick = () => show('menu');
   scr.querySelectorAll('[data-card]').forEach(el => el.onclick = () => openCard(+el.dataset.card));
@@ -232,3 +237,15 @@ function auOpen() {
 }
 
 addEventListener('resize', () => { if (AU && document.getElementById('auction').classList.contains('active')) auRender(); });
+
+// ползунок: нажал в любом месте полосы — значение сразу там, и можно сразу вести палец
+function slider(el, onChange) {
+  const min = +el.dataset.min, max = +el.dataset.max;
+  const set = v => { v = Math.max(min, Math.min(max, Math.round(v))); el.dataset.v = v;
+    const f = max > min ? (v - min) / (max - min) : 0;
+    el.style.setProperty('--f', f); el.querySelector('.au-thumb span').textContent = v + '$'; onChange(v); };
+  const fromX = x => { const r = el.getBoundingClientRect(); return min + (x - r.left - 16) / (r.width - 32) * (max - min); };
+  el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); set(fromX(e.clientX)); e.preventDefault(); });
+  el.addEventListener('pointermove', e => { if (el.hasPointerCapture(e.pointerId)) set(fromX(e.clientX)); });
+  set(+el.dataset.v);
+}

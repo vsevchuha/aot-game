@@ -97,8 +97,11 @@ function auFinishLot() {
   const from = src && src.getBoundingClientRect();
   const flyer = src && src.cloneNode(true);
   // обновляем состояние и сразу показываем следующий лот
-  const slotIdx = P.team.filter(x => cardById(x.id).type === c.type).length;
+  // запоминаем, где стояли уже купленные карты, чтобы плавно сдвинуть их
+  const before = {};
+  document.querySelectorAll('#auction .au-pl')[w].querySelectorAll('.au-slot[data-card]').forEach(el => before[el.dataset.card] = el.getBoundingClientRect());
   P.money -= price; P.team.push({ id: c.id, price });
+  const slotIdx = sortedOfType(P, c.type).findIndex(x => x.id === c.id);
   AU.forced = 1 - w;           // следующий лот открывает тот, кто не забрал эту карту
   AU.idx++;
   auSave();
@@ -108,6 +111,11 @@ function auFinishLot() {
   const sec = panel && panel.querySelector(`.au-row[data-type="${c.type}"]`);
   const slot = sec && sec.children[slotIdx];
   if (!from || !slot || AU.done) { auBusy = false; return; }
+  panel.querySelectorAll('.au-slot[data-card]').forEach(el => {
+    const b = before[el.dataset.card]; if (!b || el === slot) return;
+    const r = el.getBoundingClientRect(), dx = b.left - r.left, dy = b.top - r.top;
+    if (dx || dy) el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.4,0,.2,1)' });
+  });
   const to = slot.getBoundingClientRect();
   const next = document.querySelector('#auction .au-card');
   slot.style.visibility = 'hidden'; if (next) next.style.opacity = 0;
@@ -137,13 +145,19 @@ function auToast(text, note) {
   setTimeout(() => t.classList.remove('show'), 1400);
 }
 
+// внутри секции: сначала более редкие (Л → Э → Р → О), при равной редкости — в порядке покупки
+const RAR_RANK = { 'Л': 0, 'Э': 1, 'Р': 2, 'О': 3 };
+function sortedOfType(p, t) {
+  return p.team.map((x, i) => ({ x, i })).filter(o => cardById(o.x.id).type === t)
+    .sort((a, b) => RAR_RANK[cardById(a.x.id).rar] - RAR_RANK[cardById(b.x.id).rar] || a.i - b.i).map(o => o.x);
+}
 function slotHtml(x) {
   if (!x) return '<div class="au-slot"></div>';
   const c = cardById(x.id);
   return `<div class="au-slot g-${c.rar}" data-card="${c.id}"><img src="${c.img}" alt=""><b>${x.price}$</b></div>`;
 }
 function teamHtml(p) {
-  const sec = t => { const got = p.team.filter(x => cardById(x.id).type === t);
+  const sec = t => { const got = sortedOfType(p, t);
     return Array.from({ length: AU_QUOTA[t] }, (_, k) => slotHtml(got[k])).join(''); };
   return `<div class="au-sec"><span>Бойцы</span><div class="au-row" data-type="боец">${sec('боец')}</div></div>
     <div class="au-sec2">

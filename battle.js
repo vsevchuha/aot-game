@@ -337,8 +337,13 @@ function controlTitanManual(B, u, t, cell, evs) {
 
 // ---------- чистые титаны (ходят сами) ----------
 function moveTitan(B, t) {
-  if (t.f.still || t.hp <= 0) return [];
+  if (t.hp <= 0) return [];
   const evs = [];
+  if (t.f.still) { // Неподвижная: не ходит, но бьёт соседей по общим правилам
+    const near = enemiesOf(B, t.o).filter(e => cheb(e, t) <= 1);
+    if (near.length) { const v = near.reduce((b, e) => (e.hp < b.hp ? e : b)); evs.push(attack(B, t, v, t.c.str, { surprise: !sees(B, v, t) })); }
+    return evs;
+  }
   const sp = speed(B, t), R = t.f.farSense ? 99 : 4;
   const prey = enemiesOf(B, t.o).filter(e => e.f.human);
   let target = null, bestN = 0;

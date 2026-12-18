@@ -161,17 +161,24 @@ function attack(B, a, t, base, opts = {}) {
   const resTxt = ev.res === 'miss' ? 'уворот' : ev.res === 'half' ? `половина урона → ${dmg}` : `урон ${dmg}`;
   say(B, `${nm(a)} → ${nm(t)}: ${rollTxt} → ${resTxt}${notes.length ? ' (' + notes.join(', ') + ')' : ''}`, 'hit');
   dealDamage(B, t, dmg);
-  if (!opts.ranged && t.f.steam && a.f.human && t.hp > 0) { say(B, `${nm(a)} обжигается паром: −1`); dealDamage(B, a, 1); }
+  if (!opts.ranged && t.f.steam && a.f.human && t.hp > 0) { say(B, `${nm(a)} обжигается паром: −1`); dealDamage(B, a, 1); ev.steam = a.uid; }
   return ev;
 }
 
-function areaHit(B, src, cx, cy, r1, d1, r2, d2) {
+function areaHit(B, src, cx, cy, r1, d1, r2, d2, evs) {
+  evs = evs || [];
   for (const t of enemiesOf(B, src.o)) {
     const dd = Math.max(Math.abs(t.x - cx), Math.abs(t.y - cy));
     const dmg = dd <= r1 ? d1 : (r2 && dd <= r2 ? d2 : 0);
     if (!dmg) continue;
-    if (t.f.strat) { const need = [0, 7, 5, 3][t.f.strat], r = dice(8); if (r >= need) { say(B, `${nm(t)}: стратег, d8=${r} — уходит из-под удара`); continue; } else say(B, `${nm(t)}: стратег, d8=${r} — не помогло`); }
+    if (t.f.strat) {
+      const need = [0, 7, 5, 3][t.f.strat], r = dice(8), ok = r >= need;
+      evs.push({ type: 'roll', die: 8, value: r, label: ok ? `${nm(t)}: стратег уходит из-под удара!` : `${nm(t)}: стратег не помог`, sub: `d8 = ${r}, нужно ${need}+`, t: t.uid, dmg: ok ? 0 : dmg });
+      if (ok) { say(B, `${nm(t)}: стратег, d8=${r} (нужно ${need}+) — уходит из-под удара`); continue; }
+      say(B, `${nm(t)}: стратег, d8=${r} (нужно ${need}+) — не помогло`);
+    }
     say(B, `${nm(t)} получает ${dmg}`, 'hit'); dealDamage(B, t, dmg);
+    evs.push({ type: 'dmg', t: t.uid, dmg });
   }
 }
 function coordActive(B, u) {
@@ -283,10 +290,10 @@ function doAction(B, u, key, target, extra) {
       evs.push(attack(B, u, target, 6, { spear: true, ranged: true, surprise: sur })); spend(); break;
     case 'ranged': evs.push(attack(B, u, target, u.f.ranged.dmg, { ranged: true, surprise: sur })); spend(); break;
     case 'heal': { const h = Math.min([0, 1, 2, 3][u.f.doctor], target.c.hp - target.hp); target.hp += h; say(B, `${nm(u)} лечит ${nm(target)}: +${h}`, 'heal'); spend(); break; }
-    case 'explode': u.once.explode = true; say(B, `💥 ${nm(u)}: Взрыв!`, 'big'); areaHit(B, u, u.x, u.y, 1, 8, 2, 4);
+    case 'explode': u.once.explode = true; say(B, `💥 ${nm(u)}: Взрыв!`, 'big'); evs.push({ type: 'boom', x: u.x, y: u.y }); areaHit(B, u, u.x, u.y, 1, 8, 2, 4, evs);
       for (let x = u.x - 2; x <= u.x + 2; x++) for (let y = u.y - 2; y <= u.y + 2; y++) if (x >= 0 && x < BW && y >= 0 && y < BH && B.zones[x][y] === 1) B.zones[x][y] = 0;
-      evs.push({ type: 'boom', x: u.x, y: u.y }); spend(); break;
-    case 'grad': u.once.grad = true; say(B, `${nm(u)}: Град камней`, 'big'); areaHit(B, u, target.x, target.y, 1, 4, 0, 0); evs.push({ type: 'boom', x: target.x, y: target.y, small: true }); spend(); break;
+      spend(); break;
+    case 'grad': u.once.grad = true; say(B, `${nm(u)}: Град камней`, 'big'); evs.push({ type: 'boom', x: target.x, y: target.y, small: true }); areaHit(B, u, target.x, target.y, 1, 4, 0, 0, evs); spend(); break;
     case 'coord': controlTitanManual(B, u, target, extra, evs); spend(); break;
     case 'intel': {
       u.once.intel = true;

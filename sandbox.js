@@ -149,15 +149,16 @@ function sbCells() {
 }
 
 // юниты: круглые иконки с дугой здоровья; несколько на клетке — накладываются
+const shownHp = u => SB.freeze && SB.freeze.hp[u.uid] !== undefined ? SB.freeze.hp[u.uid] : u.hp;
 function hpArc(u, size) {
-  const r = size / 2 - 1.5, frac = Math.max(0, u.hp / u.c.hp), len = Math.PI * r;
+  const r = size / 2 - 1.5, frac = Math.max(0, shownHp(u) / u.c.hp), len = Math.PI * r;
   const col = frac > 2 / 3 ? '#4fbf5a' : frac > 1 / 3 ? '#e0a030' : '#e0453a';
   return `<svg class="hp" viewBox="0 0 ${size} ${size}"><path d="M ${1.5} ${size / 2} A ${r} ${r} 0 0 1 ${size - 1.5} ${size / 2}" fill="none" stroke="rgba(0,0,0,.55)" stroke-width="3.5"/>
     <path d="M ${1.5} ${size / 2} A ${r} ${r} 0 0 1 ${size - 1.5} ${size / 2}" fill="none" stroke="${col}" stroke-width="3.5" stroke-dasharray="${len * frac} ${len}"/></svg>`;
 }
 function sbUnits() {
   const B = SB.B, el = document.getElementById('sbUnits'), cw = sbGeom().cw;
-  const list = [...B.units.filter(u => u.hp > 0 && u.x !== null), ...B.fakes];
+  const list = [...B.units.filter(u => shownHp(u) > 0 && u.x !== null), ...B.fakes];
   const byCell = {};
   list.forEach(u => (byCell[u.x + ',' + u.y] ||= []).push(u));
   const tgt = SB.mode && SB.mode.mode === 'unit' ? new Set(SB.mode.targets.map(t => t.uid)) : null;
@@ -179,7 +180,7 @@ function sbUnits() {
       const tc = `tk ${sel ? 'sel' : ''} ${isT ? 'tgt' : ''} ${u.fake ? 'fake' : ''} ${u.f && u.f.pure ? 'pure' : ''}`;
       if (t.className !== tc) t.className = tc;
       const dots = B.phase === 'battle' && u.o === B.turn && !u.f.pure && !u.fake ? `<span class="tk-acts">${[0, 1].map(j => `<i class="${j < 2 - u.used ? 'on' : ''}"></i>`).join('')}</span>` : '';
-      const sig = [sz, u.hp, dots, u.carry].join('|');
+      const sig = [sz, shownHp(u), dots, u.carry].join('|');
       if (t.dataset.sig !== sig) {
         if (!t.querySelector('img, .tk-fake')) t.insertAdjacentHTML('afterbegin', u.fake ? '<div class="tk-fake">?</div>' : `<img src="${u.c.img}" alt="">`);
         t.querySelectorAll('.hp, .tk-acts, .tk-carry').forEach(e => e.remove());
@@ -249,7 +250,7 @@ function sbPanel() {
   const B = SB.B, p = document.getElementById('sbPanel');
   if (SB.showLog && B.phase === 'battle') {
     p.innerHTML = `<div class="sb-log"><div class="sb-log-h">Журнал <button class="au-pass sm" id="sbLogX">✕</button></div>
-      <div class="sb-log-l" id="sbLogL">${B.log.map(l => `<div class="lg ${l.kind}">${l.text}</div>`).join('')}</div></div>`;
+      <div class="sb-log-l" id="sbLogL">${(SB.freeze ? B.log.slice(0, SB.freeze.log) : B.log).map(l => `<div class="lg ${l.kind}">${l.text}</div>`).join('')}</div></div>`;
     document.getElementById('sbLogX').onclick = () => { SB.showLog = false; sbPanel(); };
     const l = document.getElementById('sbLogL'); l.scrollTop = l.scrollHeight;
     return;
@@ -316,7 +317,7 @@ async function sbExec(m, target) {
     SB.mode = { key: 'coordCell', mode: 'cell', targets: cells, u: m.u, titan: t };
     sbRender(); return;
   }
-  SB.busy = true; SB.mode = null;
+  SB.busy = true; SB.mode = null; sbFreeze();
   const evs = m.key === 'coordCell' ? doAction(B, m.u, 'coord', m.titan, target) : doAction(B, m.u, m.key, target);
   sbRender();
   await sbAnim(evs);
@@ -326,14 +327,19 @@ async function sbExec(m, target) {
 }
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
+// запомнить, что показывать до броска кубика (здоровье и журнал «до»)
+function sbFreeze() { const B = SB.B; SB.freeze = { hp: Object.fromEntries(B.units.map(u => [u.uid, u.hp])), log: B.log.length }; }
+function frozenDmg(uid, dmg) { if (SB.freeze && SB.freeze.hp[uid] !== undefined) SB.freeze.hp[uid] = Math.max(0, SB.freeze.hp[uid] - dmg); }
 async function sbAnim(evs) {
   for (const ev of evs) {
     if (ev.type === 'attack' && ev.roll) await rollDie(6, ev.roll, ev.res === 'miss' ? 'Уворот!' : ev.res === 'half' ? 'Половина урона' : `Полный урон`, ev);
-    if (ev.type === 'roll') await rollDie(ev.die, ev.value, ev.label);
+    if (ev.type === 'roll') await rollDie(ev.die, ev.value, ev.label, ev.sub ? { subText: ev.sub } : null);
     if (ev.type === 'attack' && ev.napeHit) await rollDie(6, 6, 'Удар в затылок!');
     if (ev.type === 'boom') await boom(ev);
-    if (ev.type === 'attack') flashHit(ev.t);
+    if (ev.type === 'attack') { if (ev.dmg) frozenDmg(ev.t, ev.dmg); if (ev.steam) frozenDmg(ev.steam, 1); flashHit(ev.t); sbUnits(); }
+    if (ev.type === 'dmg') { frozenDmg(ev.t, ev.dmg); flashHit(ev.t); sbUnits(); }
   }
+  SB.freeze = null;
 }
 function flashHit(uid) { const t = document.querySelector(`.tk[data-uid="${uid}"]`); if (t) t.animate([{ filter: 'brightness(2.5) saturate(0)' }, { filter: 'none' }], { duration: 400 }); }
 async function boom(ev) {
@@ -350,11 +356,11 @@ const FACE_ROT = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 2: [-90, 0],
 let diceSkip = null;
 async function rollDie(sides, value, label, ev) {
   const el = document.getElementById('sbDice'); if (!el) return;
-  const extra = ev && ev.total !== undefined ? `${value} + юркость ${ev.dodge}${ev.sur ? ' − 2 засада' : ''} = ${ev.total}` : '';
+  const extra = ev && ev.subText ? ev.subText : ev && ev.total !== undefined ? `${value} + юркость ${ev.dodge}${ev.sur ? ' − 2 засада' : ''} = ${ev.total}` : '';
   const crit = sides === 6 && value === 1 ? 'crit-fail' : sides === 6 && value === 6 ? 'crit' : '';
   const cube = sides === 6
     ? `<div class="cube" id="cube">${[['f', 1], ['b', 6], ['r', 3], ['l', 4], ['t', 2], ['d', 5]].map(([s, n]) => `<div class="face ${s}">${faceHtml(n)}</div>`).join('')}</div>`
-    : `<div class="d8" id="cube"><span>${value}</span></div>`;
+    : `<div class="d8" id="cube"><svg viewBox="0 0 60 60"><polygon points="30,2 58,30 30,58 2,30" fill="url(#g8)"/><polygon points="30,2 58,30 30,30" fill="rgba(255,255,255,.25)"/><polygon points="2,30 30,58 30,30" fill="rgba(0,0,0,.2)"/><defs><linearGradient id="g8" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9b8ff"/><stop offset="1" stop-color="#5a2a9a"/></linearGradient></defs></svg><span id="d8n">?</span></div>`;
   el.innerHTML = `<div class="table"><div class="drop"><div class="shadow" id="shadow"></div><div class="scene">${cube}</div></div>
     <div class="die-l" id="dieL">${extra ? `<small>${extra}</small>` : ''}<b class="${crit}">${label}</b></div><div class="die-hint">нажмите, чтобы пропустить</div></div>`;
   el.classList.add('show');
@@ -362,7 +368,13 @@ async function rollDie(sides, value, label, ev) {
   const [fx, fy] = sides === 6 ? FACE_ROT[value] : [0, 0];
   const sx = 720 + rnd(2) * 360, sy = 540 + rnd(2) * 360, sz = rnd(2) ? 25 : -25;
   const T = 1500;
-  const fall = c.animate([
+  const fall = sides === 8 ? c.animate([
+    { transform: 'translate(-60px,-230px) rotate(0deg) scale(.7)', offset: 0, easing: 'cubic-bezier(.55,0,1,.45)' },
+    { transform: 'translate(-10px,0) rotate(400deg) scale(1)', offset: .38, easing: 'cubic-bezier(0,.55,.45,1)' },
+    { transform: 'translate(14px,-50px) rotate(560deg) scale(1)', offset: .55, easing: 'cubic-bezier(.55,0,1,.45)' },
+    { transform: 'translate(26px,0) rotate(680deg) scale(1)', offset: .72, easing: 'cubic-bezier(0,.55,.45,1)' },
+    { transform: 'translate(36px,0) rotate(720deg) scale(1)', offset: 1 }
+  ], { duration: T, fill: 'forwards' }) : c.animate([
     { transform: `translate3d(-60px,-230px,0) rotateX(${fx + sx}deg) rotateY(${fy + sy}deg) rotateZ(${sz * 4}deg)`, offset: 0, easing: 'cubic-bezier(.55,0,1,.45)' },
     { transform: `translate3d(-10px,0,0) rotateX(${fx + sx * .45}deg) rotateY(${fy + sy * .5}deg) rotateZ(${sz * 2}deg)`, offset: .38, easing: 'cubic-bezier(0,.55,.45,1)' },
     { transform: `translate3d(14px,-55px,0) rotateX(${fx + sx * .22}deg) rotateY(${fy + sy * .25}deg) rotateZ(${sz}deg)`, offset: .55, easing: 'cubic-bezier(.55,0,1,.45)' },
@@ -373,10 +385,12 @@ async function rollDie(sides, value, label, ev) {
   sh.animate([{ transform: 'translateX(-60px) scale(.3)', opacity: .15 }, { transform: 'translateX(-10px) scale(1)', opacity: .55, offset: .38 },
     { transform: 'translateX(14px) scale(.7)', opacity: .35, offset: .55 }, { transform: 'translateX(26px) scale(1)', opacity: .55, offset: .72 },
     { transform: 'translateX(36px) scale(1)', opacity: .55 }], { duration: T, fill: 'forwards' });
+  if (sides === 8) { const n = document.getElementById('d8n'); (async () => { for (let i = 0; i < 12 && n.isConnected; i++) { n.textContent = 1 + rnd(8); await wait(90); } if (n.isConnected) n.textContent = value; })(); }
   let skipped = false;
   const skip = new Promise(r => { diceSkip = () => { skipped = true; r(); }; el.onclick = () => diceSkip(); });
   await Promise.race([new Promise(r => fall.onfinish = r), skip]);
   if (skipped) fall.finish();
+  if (sides === 8) document.getElementById('d8n').textContent = value;
   if (sides === 6) { const keep = { 1: 'f', 6: 'b', 3: 'r', 4: 'l', 2: 't', 5: 'd' }[value]; c.querySelectorAll('.face').forEach(f => { if (!f.classList.contains(keep)) f.style.visibility = 'hidden'; }); }
   lab.classList.add('show');
   if (!skipped) await Promise.race([wait(1300), skip]);
@@ -386,13 +400,14 @@ async function rollDie(sides, value, label, ev) {
 
 function sbTicker() {
   const B = SB.B, t = document.getElementById('sbTicker'); if (!t) return;
-  t.innerHTML = B.phase === 'battle' ? B.log.slice(-2).map(l => `<div class="lg ${l.kind}">${l.text}</div>`).join('') : '';
+  const log = SB.freeze ? B.log.slice(0, SB.freeze.log) : B.log;
+  t.innerHTML = B.phase === 'battle' ? log.slice(-2).map(l => `<div class="lg ${l.kind}">${l.text}</div>`).join('') : '';
 }
 
 // ---------- ходы ----------
 async function sbEndTurn() {
   const B = SB.B; if (SB.busy || B.turn !== 0) return;
-  SB.busy = true; SB.sel = null; SB.mode = null;
+  SB.busy = true; SB.sel = null; SB.mode = null; sbFreeze();
   const evs = endTurn(B); sbRender(); await sbAnim(evs); if (B.over) await wait(600); SB.busy = false; sbRender();
   if (!B.over && B.turn === 1) sbBotTurn();
 }
@@ -402,10 +417,11 @@ async function sbBotTurn() {
   while (!B.over && B.turn === 1 && B.actsLeft > 0) {
     const a = botChoose(B, 1); if (!a) break;
     SB.sel = a.u; sbRender(); await wait(350);
+    sbFreeze();
     const evs = doAction(B, a.u, a.key, a.target, a.extra);
     sbRender(); await sbAnim(evs); await wait(450);
   }
-  if (!B.over) { const evs = endTurn(B); sbRender(); await sbAnim(evs); }
+  if (!B.over) { sbFreeze(); const evs = endTurn(B); sbRender(); await sbAnim(evs); }
   if (B.over) await wait(600);
   SB.busy = false; SB.sel = null; sbRender();
   if (!B.over && B.turn === 1) sbBotTurn();

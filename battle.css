@@ -97,9 +97,9 @@
 .pips i { justify-self: center; align-self: center; width: 9px; height: 9px; border-radius: 50%; }
 .pips i.on { background: radial-gradient(circle at 35% 35%, #555, #111); }
 .face.f .pips i.on:only-child, .face.f .pips i.on { }
-.d8 { position: absolute; inset: 4px; transform: rotate(45deg); border-radius: 8px; background: linear-gradient(145deg, #e9d6ff, #7a4ab0);
-  display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(0,0,0,.5); }
-.d8 span { transform: rotate(-45deg); font: 700 24px Corm, serif; color: #fff; }
+.d8 { position: absolute; inset: -6px; display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
+.d8 svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.d8 span { position: relative; font: 700 26px Corm, serif; color: #fff; text-shadow: 0 1px 3px rgba(40,0,80,.8); }
 .die-l { position: relative; text-align: center; background: rgba(20,16,14,.92); padding: 6px 14px; border-radius: 10px; opacity: 0; transform: translateY(6px); transition: .25s; }
 .die-l.show { opacity: 1; transform: none; }
 .die-l b { display: block; font-size: 17px; } .die-l small { display: block; font-size: 11px; color: var(--dim); }
